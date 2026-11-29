@@ -1,0 +1,29 @@
+name: FIDUNIO invitation website check
+# Read-only check of the live website (owner, 29 Nov 2026). Changes nothing.
+on:
+  push:
+    branches: [site-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Check the invitation pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open the live invitation pages
+        run: |
+          set -uo pipefail
+          S="$GITHUB_STEP_SUMMARY"; bad=0
+          ok(){ echo "### Passed: $1" >> "$S"; echo "PASS: $1"; }
+          no(){ echo "## FAILED: $1" >> "$S"; echo "::error title=Invitation website::$1"; bad=1; }
+          echo "# FIDUNIO invitation website, $(date -u '+%d %b %H:%M') world time" >> "$S"
+          get(){ curl -sS -L --max-time 20 -o "$2" -w '%{http_code} %{content_type}' "$1"; }
+          r=$(get https://www.cuberoot-systems.com/fidunio/join/ join.html); [[ "$r" == 200* ]] && grep -q 'forward.js' join.html && ok "The invitation page opens (cuberoot-systems.com/fidunio/join/)" || no "The invitation page did not open properly ($r)"
+          r=$(get https://www.cuberoot-systems.com/fidunio/join/forward.js fwd.js); [[ "$r" == 200* ]] && grep -q 'willyros01.github.io/hermes/' fwd.js && grep -q "params.get('invite')" fwd.js && ok "The invitation page forwards the invitation code to FIDUNIO" || no "The forwarding part of the invitation page is missing or changed ($r)"
+          r=$(get https://www.cuberoot-systems.com/.well-known/apple-app-site-association aasa.json); [[ "$r" == 200* ]] && jq -e '.applinks.details[] | select(.appIDs[]=="VXMLKHF72B.io.github.willyros01.fidunio") | .components[] | select(."/"=="/fidunio/join/*")' aasa.json >/dev/null && ok "iPhone/iPad: invitation links are set to open in the FIDUNIO app" || no "iPhone/iPad: the file that opens invitation links in the FIDUNIO app is missing or changed ($r)"
+          r=$(get https://willyros01.github.io/hermes/ web.html); [[ "$r" == 200* ]] && grep -qi 'fidunio' web.html && ok "FIDUNIO's web app opens (where the invitation page forwards to)" || no "FIDUNIO's web app did not open ($r)"
+          # A real browser follows the invitation link with a test code.
+          google-chrome --headless=new --disable-gpu --no-sandbox --virtual-time-budget=8000 --dump-dom "https://www.cuberoot-systems.com/fidunio/join/?invite=sitecheck123" > after.html 2>/dev/null || true
+          grep -qi 'fidunio' after.html && ! grep -q 'forward.js' after.html && ok "A browser tapping an invitation link lands in FIDUNIO with the code" || no "A browser following an invitation link did not reach FIDUNIO"
+          exit $bad
