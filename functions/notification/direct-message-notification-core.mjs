@@ -50,7 +50,9 @@ export function createDirectMessageNotificationCore({conversationRepo,profileRep
       const result=await messaging.sendEachForMulticast({
         tokens:batch.map(row=>row.fcmToken),
         data:{type:"direct-message",conversationId,messageId,notificationBody},
+        // 30 Nov 2026 (owner): Google Android phones show the notification (it was data-only, so nothing showed).
         webpush:{headers:{Urgency:"high"}},
+        android:{priority:"high",notification:{title:"FIDUNIO",body:notificationBody}},
         apns:{headers:{"apns-priority":"10"},payload:{aps:{alert:{title:FIDUNIO_NOTIFICATION_TITLE,body:notificationBody},sound:"default"}}}
       });
       const responses=Array.isArray(result?.responses)?result.responses:[];
