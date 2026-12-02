@@ -44,8 +44,8 @@ export function newAcks(before,after){
   return Object.keys(b).filter(uid=>!(uid in a)&&ID.test(uid));
 }
 
-export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console}={}){
-  for(const fn of ["getAlert","getSettings","getDisplayName","listDevices","markSent","listOpenAlerts","deleteAlertsBefore"])
+export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console,sleep=ms=>new Promise(r=>setTimeout(r,ms)),secondRingAfterMs=HELP_REALERT_MS}={}){
+  for(const fn of ["getAlert","getSettings","getDisplayName","listDevices","markSent","claimRing","listOpenAlerts","deleteAlertsBefore"])
     if(typeof repo?.[fn]!=="function")throw new Error("HELP repository is incomplete: "+fn);
   if(typeof push?.sendToDevices!=="function")throw new Error("HELP push sender is required.");
 
@@ -74,6 +74,9 @@ export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     const name=await repo.getDisplayName(sender);
     const result=await deliver(list,{alertId,kind:"alert",body:alertBody(name,{test:alert.test===true})});
     await repo.markSent(alertId,{realertCount:0,nextAlertAtMs:nowMs()+HELP_REALERT_MS,lastAlertAtMs:nowMs()});
+    /* Ring 2 (owner, 2 Dec 2026): 30 seconds after the first ring, sent from here, so the
+     * first gap is 30 seconds too (the checker only wakes once a minute). */
+    if(secondRingAfterMs>0){await sleep(secondRingAfterMs);await ringIfDue(alertId);}
     return{status:"sent",...result};
   }
 
@@ -98,27 +101,35 @@ export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     return{status:"ok",sent};
   }
 
-  /* Runs every minute. Only while a HELP is unanswered does it check again 30 seconds later in
-   * the same run (ring every 30 seconds); otherwise it ends at once (1 Dec 2026: no idle paid
-   * wait). Forgets alerts after 30 days. */
-  async function sweep({secondPassAfterMs=30*1000,sleep=ms=>new Promise(r=>setTimeout(r,ms))}={}){
-    const {realerted:first,ringing}=await realertPass();
-    if(secondPassAfterMs>0&&ringing>0){await sleep(secondPassAfterMs);await realertPass();}
-    const now=nowMs();
-    const purged=await repo.deleteAlertsBefore(now-HELP_HISTORY_MS);
-    if(first||purged)logger.info?.("FIDUNIO HELP sweep",{realerted:first,purged});
-    return{realerted:first,purged};
+  /* One ring, only if it is due; the database claims it first (one transaction), so the
+   * checker and the creating function can never ring the same HELP twice at once. */
+  async function ringIfDue(alertId){
+    const alert=await repo.claimRing(alertId,nowMs());
+    if(!alert)return false;
+    const name=await repo.getDisplayName(String(alert.senderUid||""));
+    await deliver(helpers(alert),{alertId,kind:"alert",body:alertBody(name,{test:alert.test===true})});
+    return true;
+  }
+  /* Runs every minute. With no unanswered HELP it ends at once (1 Dec 2026: no idle paid
+   * wait). While a HELP is unanswered it looks every 5 seconds for 50 seconds and rings each
+   * HELP when its 30 seconds are up (2 Dec 2026: every ring ~30 s apart, never ~60 s).
+   * Forgets alerts after 30 days. */
+  async function sweep({stepMs=5*1000,runForMs=50*1000}={}){
+    const start=nowMs();
+    let {realerted:total,ringing}=await realertPass();
+    while(ringing>0&&runForMs>0&&nowMs()-start+stepMs<=runForMs){
+      await sleep(stepMs);
+      const r=await realertPass();total+=r.realerted;ringing=r.ringing;
+    }
+    const purged=await repo.deleteAlertsBefore(nowMs()-HELP_HISTORY_MS);
+    if(total||purged)logger.info?.("FIDUNIO HELP sweep",{realerted:total,purged});
+    return{realerted:total,purged};
   }
   async function realertPass(){
     const now=nowMs();let realerted=0,ringing=0;
     for(const row of await repo.listOpenAlerts()){
       if(stillRinging(row.alert))ringing++;
-      if(!realertDue(row.alert,now))continue;
-      const n=Number(row.alert.realertCount||0)+1;
-      const name=await repo.getDisplayName(String(row.alert.senderUid||""));
-      await deliver(helpers(row.alert),{alertId:row.id,kind:"alert",body:alertBody(name,{test:row.alert.test===true})});
-      await repo.markSent(row.id,{realertCount:n,nextAlertAtMs:now+HELP_REALERT_MS,lastAlertAtMs:now});
-      realerted++;
+      if(realertDue(row.alert,now)&&await ringIfDue(row.id))realerted++;
     }
     return{realerted,ringing};
   }
