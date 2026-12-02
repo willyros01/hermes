@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createHelpCore,realertDue,newAcks,alertBody,HELP_REALERT_MS} from "./help-core.mjs";
+import {createHelpCore,realertDue,stillRinging,newAcks,alertBody,HELP_REALERT_MS} from "./help-core.mjs";
 import {helpFcmMessage} from "./help-push.mjs";
 
 let now=1_000_000;
@@ -38,6 +38,24 @@ assert.equal(sentLog.at(-1)[1],"HELP — Lucas");
 sentLog.length=0;now+=HELP_REALERT_MS;
 await core.sweep({sleep:async ms=>{assert.equal(ms,30*1000);now+=ms;}});
 assert.equal(sentLog.length,4,"two rings per minute x 2 helpers");
+
+/* No idle wait (owner, 1 Dec 2026): with no unanswered HELP, a run does not pause 30 seconds. */
+{
+  const idleAlerts=new Map([["z1",{senderUid:"kid",helperUids:["mom"],state:"open",acks:{mom:{at:1}},realertCount:3,nextAlertAtMs:1}],
+                            ["z2",{senderUid:"kid",helperUids:["mom"],state:"safe",acks:{},realertCount:3,nextAlertAtMs:1}]]);
+  const idleRepo={...repo,async listOpenAlerts(){return [...idleAlerts].filter(([,a])=>a.state==="open").map(([id,alert])=>({id,alert}));},async deleteAlertsBefore(){return 0;}};
+  const idle=createHelpCore({repo:idleRepo,push,nowMs:()=>now,logger:{}});
+  let waits=0;sentLog.length=0;
+  await idle.sweep({sleep:async()=>{waits++;}});
+  assert.equal(waits,0,"answered or closed HELP only: no 30-second wait");
+  assert.equal(sentLog.length,0,"answered or closed HELP: no ring");
+  idleAlerts.clear();
+  await idle.sweep({sleep:async()=>{waits++;}});
+  assert.equal(waits,0,"no HELP at all: no 30-second wait");
+}
+assert.equal(stillRinging({state:"open",acks:{}}),true);
+assert.equal(stillRinging({state:"open",acks:{mom:{}}}),false);
+assert.equal(stillRinging({state:"safe",acks:{}}),false);
 
 /* An answer stops re-alerts and tells the sender and the other helper. */
 alerts.set("b1",{senderUid:"kid",helperUids:["mom","dad"],state:"open",acks:{},realertCount:0,nextAlertAtMs:now});

@@ -30,6 +30,13 @@ export function realertDue(alert,nowMs){
   const next=Number(alert.nextAlertAtMs||0);
   return sent<HELP_MAX_REALERTS&&Number.isFinite(next)&&next>0&&next<=nowMs+1000;
 }
+/* Still ringing (owner, 1 Dec 2026): open and nobody has answered yet. The sweep waits
+ * for its 30-second second pass only while such an alert exists — no idle paid wait. */
+export function stillRinging(alert){
+  if(alert?.state!=="open")return false;
+  if(alert.acks&&typeof alert.acks==="object"&&Object.keys(alert.acks).length>0)return false;
+  return Number(alert.realertCount||0)<HELP_MAX_REALERTS;
+}
 /* New "I'm on it" answers between two versions of an alert. */
 export function newAcks(before,after){
   const a=before?.acks&&typeof before.acks==="object"?before.acks:{};
@@ -91,19 +98,21 @@ export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     return{status:"ok",sent};
   }
 
-  /* Runs every minute and again 30 seconds later in the same run: re-alert unanswered alerts
-   * every 30 seconds; forget alerts after 30 days. */
+  /* Runs every minute. Only while a HELP is unanswered does it check again 30 seconds later in
+   * the same run (ring every 30 seconds); otherwise it ends at once (1 Dec 2026: no idle paid
+   * wait). Forgets alerts after 30 days. */
   async function sweep({secondPassAfterMs=30*1000,sleep=ms=>new Promise(r=>setTimeout(r,ms))}={}){
-    const first=await realertPass();
-    if(secondPassAfterMs>0){await sleep(secondPassAfterMs);await realertPass();}
+    const {realerted:first,ringing}=await realertPass();
+    if(secondPassAfterMs>0&&ringing>0){await sleep(secondPassAfterMs);await realertPass();}
     const now=nowMs();
     const purged=await repo.deleteAlertsBefore(now-HELP_HISTORY_MS);
     if(first||purged)logger.info?.("FIDUNIO HELP sweep",{realerted:first,purged});
     return{realerted:first,purged};
   }
   async function realertPass(){
-    const now=nowMs();let realerted=0;
+    const now=nowMs();let realerted=0,ringing=0;
     for(const row of await repo.listOpenAlerts()){
+      if(stillRinging(row.alert))ringing++;
       if(!realertDue(row.alert,now))continue;
       const n=Number(row.alert.realertCount||0)+1;
       const name=await repo.getDisplayName(String(row.alert.senderUid||""));
@@ -111,7 +120,7 @@ export function createHelpCore({repo,push,nowMs=()=>Date.now(),logger=console}={
       await repo.markSent(row.id,{realertCount:n,nextAlertAtMs:now+HELP_REALERT_MS,lastAlertAtMs:now});
       realerted++;
     }
-    return realerted;
+    return{realerted,ringing};
   }
   return Object.freeze({alertCreated,alertUpdated,sweep});
 }
