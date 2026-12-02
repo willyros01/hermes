@@ -3,11 +3,15 @@ import {mayDeliverRegistration} from "./notification-lease-policy.mjs";
 
 export function createNotificationAdminRepositories({db}={}){
   if(!db?.doc||!db?.collection||!db?.runTransaction)throw new Error("Firestore Admin database is required.");
+  /* HELP (owner, 2 Dec 2026): open HELP alerts, so a HELP's people get only the HELP notification. */
+  async function openHelpAlerts(){const snap=await db.collection("helpAlerts").where("state","==","open").limit(200).get();return snap.docs.map(doc=>{const d=doc.data()||{};return{state:d.state,senderUid:d.senderUid,helperUids:d.helperUids};});}
   const conversationRepo=Object.freeze({
-    async get(conversationId){const snap=await db.doc(`conversations/${conversationId}`).get();return snap.exists?{id:snap.id,...snap.data()}:null;}
+    async get(conversationId){const snap=await db.doc(`conversations/${conversationId}`).get();return snap.exists?{id:snap.id,...snap.data()}:null;},
+    openHelpAlerts
   });
   const groupRepo=Object.freeze({
-    async get(groupId){const snap=await db.doc(`groups/${groupId}`).get();return snap.exists?{id:snap.id,...snap.data()}:null;}
+    async get(groupId){const snap=await db.doc(`groups/${groupId}`).get();return snap.exists?{id:snap.id,...snap.data()}:null;},
+    openHelpAlerts
   });
   const profileRepo=Object.freeze({
     async getDisplayName(uid){const snap=await db.doc(`users/${uid}`).get();if(!snap.exists)return"";const name=String(snap.data()?.displayName||"").trim();return name.length>0&&name.length<=80?name:"";}
