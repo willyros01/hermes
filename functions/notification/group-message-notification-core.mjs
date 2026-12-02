@@ -1,4 +1,4 @@
-import {FIDUNIO_NOTIFICATION_BODY,isInvalidNotificationTokenError} from "./direct-message-notification-core.mjs";
+import {FIDUNIO_NOTIFICATION_BODY,isInvalidNotificationTokenError,helpSuppressesNotification,readOpenHelpAlerts,HELP_GROUP_PREFIX} from "./direct-message-notification-core.mjs";
 
 const MAX_MULTICAST_TOKENS=500;
 
@@ -38,7 +38,11 @@ export function createGroupMessageNotificationCore({groupRepo,profileRepo,device
     if(!message||typeof message!=="object")throw new Error("Accepted message snapshot is required.");
     const group=await groupRepo.get(groupId);
     if(!group)return{status:"group-missing",sent:0,failed:0,pruned:0,recipientCount:0};
-    const recipientUids=deriveGroupRecipientUids({group,message});
+    const allRecipientUids=deriveGroupRecipientUids({group,message});
+    const helpAlerts=String(group.name||"").startsWith(HELP_GROUP_PREFIX)?await readOpenHelpAlerts(groupRepo,logger):[];
+    const senderUid=String(message.senderUid||"").trim();
+    const recipientUids=allRecipientUids.filter(recipientUid=>!helpSuppressesNotification({alerts:helpAlerts,senderUid,recipientUid,group}));
+    if(allRecipientUids.length&&!recipientUids.length)return{status:"help-open",recipientCount:0,sent:0,failed:0,pruned:0};
     const installations=(await Promise.all(recipientUids.map(async recipientUid=>(await deviceRepo.listActive(recipientUid))
       .filter(row=>row?.enabled===true&&typeof row?.fcmToken==="string"&&row.fcmToken.length>=20)
       .map(row=>({...row,recipientUid}))))).flat();

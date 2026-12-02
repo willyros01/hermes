@@ -24,6 +24,33 @@ export function deriveDirectRecipientUid({conversation,message}={}){
   return members.find(uid=>uid!==senderUid)||"";
 }
 
+/* HELP (owner, 2 Dec 2026): while a HELP is open, its people get ONLY the HELP notification.
+ * A regular notification for the HELP chat opened the regular chat instead of the red HELP
+ * screen. Suppressed when sender and recipient both belong to the same open HELP (the person
+ * who asked plus their HELP contacts), for the direct chat between them or for that person's
+ * HELP group ("HELP — <name>", owned by the person who asked). The message itself is delivered;
+ * only its regular notification is not sent. */
+export const HELP_GROUP_PREFIX="HELP — ";
+export function helpSuppressesNotification({alerts,senderUid,recipientUid,group=null}={}){
+  const s=String(senderUid||""),r=String(recipientUid||"");
+  if(!s||!r||!Array.isArray(alerts))return false;
+  return alerts.some(a=>{
+    if(a?.state!=="open")return false;
+    const owner=String(a.senderUid||"");
+    const people=new Set([owner,...(Array.isArray(a.helperUids)?a.helperUids.map(String):[])]);
+    if(!owner||!people.has(s)||!people.has(r))return false;
+    if(!group)return true;
+    return String(group.ownerUid||"")===owner&&String(group.name||"").startsWith(HELP_GROUP_PREFIX);
+  });
+}
+/* Open HELP alerts, or [] when they cannot be read (then the regular notification is sent:
+ * an extra notification is safer than a missing one). */
+export async function readOpenHelpAlerts(repo,logger=console){
+  if(typeof repo?.openHelpAlerts!=="function")return[];
+  try{const rows=await repo.openHelpAlerts();return Array.isArray(rows)?rows:[];}
+  catch(error){logger.warn?.("FIDUNIO HELP check for notification failed; sending normally",{error:String(error?.message||error)});return[];}
+}
+
 export function isInvalidNotificationTokenError(error){
   return INVALID_TOKEN_CODES.has(String(error?.code||""));
 }
@@ -39,6 +66,7 @@ export function createDirectMessageNotificationCore({conversationRepo,profileRep
     const recipientUid=deriveDirectRecipientUid({conversation,message});
     const senderUid=String(message.senderUid||"").trim();
     if(await blockRepo.isBlockedEitherDirection(senderUid,recipientUid))return{status:"blocked",recipientUid,sent:0,failed:0,pruned:0};
+    if(helpSuppressesNotification({alerts:await readOpenHelpAlerts(conversationRepo,logger),senderUid,recipientUid}))return{status:"help-open",recipientUid,sent:0,failed:0,pruned:0};
     const devices=(await deviceRepo.listActive(recipientUid)).filter(row=>row?.enabled===true&&typeof row?.fcmToken==="string"&&row.fcmToken.length>=20);
     if(!devices.length)return{status:"no-active-installations",recipientUid,sent:0,failed:0,pruned:0};
     const senderDisplayName=await profileRepo.getDisplayName(senderUid);
