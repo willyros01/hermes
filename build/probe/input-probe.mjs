@@ -687,6 +687,47 @@ if(label==='fix'){
     return{ok:r==='helpAlert'&&/Bob\s*needs HELP/.test(t),observed:`${how}; screen: ${r==='helpAlert'?'red HELP screen':r||'?'}; ${tr}`,shots:[s]};
   });
 
+  /* Owner's iPad, 1 Dec, on 1.1.88: FIDUNIO in the background, HELP open, the CHAT notification tapped -> regular chat.
+   * The simulator keeps its connection to the database in the background, so the checks above could never show it.
+   * Here the database stops answering (as right after a real iPad wakes up) while the notification is tapped, and
+   * answers again 20 seconds later. iPhone only (the banner tap is set up for the iPhone screen). */
+  if(!android){
+    const dbPid=()=>run('lsof',['-ti','tcp:8080','-sTCP:LISTEN']).split('\n')[0];
+    const cutDb=()=>{const pid=dbPid();run('kill',['-STOP',pid]);log('DATABASE STOPPED ANSWERING (pid '+pid+')');return pid;};
+    const backDb=pid=>{try{run('kill',['-CONT',pid]);log('DATABASE ANSWERS AGAIN');}catch(e){log('database resume: '+e.message);}};
+    const helpWhileAsleep=async()=>{
+      await toMessages();
+      run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);await sleep(15000);
+      return addDoc(collection(bobDb,'helpAlerts'),{senderUid:bobUid,helperUids:[aliceUid],state:'open',test:false,acks:{},createdAt:serverTimestamp()});
+    };
+    const screenName=r=>r==='helpAlert'?'the red HELP screen':r==='chat'?'the regular chat':(r||'?');
+
+    await check('HELP-CUT-CHAT','Your iPad\'s case: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the regular CHAT notification','on 1.1.88 the regular chat opens — this reproduces your iPad (proof the test matches the real situation). After the server change this notification is not sent at all.',async()=>{
+      const ref=await helpWhileAsleep();
+      const mid=await admin(async db=>(await getDocs(collection(db,'conversations',dmId,'messages'))).docs.map(x=>x.id).pop()||'');
+      const pid=cutDb();let how='',during='';
+      try{how=await tapNotification({type:'direct-message',conversationId:dmId,messageId:mid});await sleep(12000);during=await routeNow();}
+      finally{backDb(pid);}
+      const s=await shot('help-cut-chat');
+      await updateDoc(doc(bobDb,'helpAlerts',ref.id),{state:'safe',closedAt:serverTimestamp()});await sleep(3000);await toMessages();
+      return{ok:during==='chat',observed:`${how}; screen while the database was not answering: ${screenName(during)}`,shots:[s]};
+    });
+
+    await check('HELP-CUT-ALARM','FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later','the red "Simulator Bob needs HELP" screen opens as soon as the database answers — never the regular chat',async()=>{
+      const ref=await helpWhileAsleep();
+      const pid=cutDb();let how='',during='';
+      try{how=await tapNotification({type:'help-alert',alertId:ref.id,kind:'alert',notificationBody:'HELP — Simulator Bob'});await sleep(Math.max(0,20000-5000));during=await routeNow();}
+      finally{backDb(pid);}
+      const t0=Date.now();
+      await until(async()=>(await routeNow())==='helpAlert','HELP screen',45000).catch(()=>{});
+      const secs=Math.round((Date.now()-t0)/1000);
+      const r=await routeNow();const t=await js('document.querySelector(".help-shell")?.innerText||""');const s=await shot('help-cut-alarm');
+      const tr=await js('JSON.stringify((globalThis.FIDUNIO_HELP_TRACE||[]).slice(-6))').catch(()=>'');
+      await updateDoc(doc(bobDb,'helpAlerts',ref.id),{state:'safe',closedAt:serverTimestamp()});await sleep(3000);await toMessages();
+      return{ok:r==='helpAlert'&&/Bob\s*needs HELP/.test(t)&&during!=='chat',observed:`${how}; while the database was not answering: ${screenName(during)}; after it answered: ${screenName(r)}${r==='helpAlert'?' (after '+secs+' s)':''}; HELP trace ${tr}`,shots:[s]};
+    });
+  }
+
   await check('HELP-REACH','Alice\'s Settings → HELP with Bob chosen; Bob\'s notifications not confirmed, then Bob turns them on (from his phone)','first: "Simulator Bob can\'t hear HELP yet."; after Bob turns them on and Settings is opened again: no warning',async()=>{
     await toSettings();
     await until(async()=>/can't hear HELP/.test(await js('document.querySelector("#helpReachNote")?.innerText||""')),'warning',15000).catch(()=>{});
