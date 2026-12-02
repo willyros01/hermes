@@ -10,13 +10,15 @@ const repo={
   async getDisplayName(uid){return {kid:"Lucas",mom:"Mom",dad:"Dad"}[uid]||"";},
   async listDevices(uid){return [{fcmToken:"tok-"+uid+"-xxxxxxxxxxxxxxxxxxxx",platform:"ios-native"}];},
   async markSent(id,f){alerts.set(id,{...alerts.get(id),...f});},
+  async claimRing(id,t){const a=alerts.get(id);if(!realertDue(a,t))return null;const n=Number(a.realertCount||0)+1;alerts.set(id,{...a,realertCount:n,nextAlertAtMs:t+HELP_REALERT_MS,lastAlertAtMs:t});return{...a,realertCount:n};},
   async listOpenAlerts(){return [...alerts].filter(([,a])=>a.state==="open").map(([id,alert])=>({id,alert}));},
   async deleteAlertsBefore(){return 0;}
 };
 const push={async sendToDevices({uid,data}){helpFcmMessage(["x".repeat(30)],data);sentLog.push([uid,data.notificationBody]);return{sent:1,failed:0};}};
-const core=createHelpCore({repo,push,nowMs:()=>now,logger:{}});
+let slept=[];
+const core=createHelpCore({repo,push,nowMs:()=>now,logger:{},secondRingAfterMs:0,sleep:async ms=>{slept.push(ms);now+=ms;}});
 /* Test sweep: one pass only (the 30-second second pass is checked separately below). */
-const sweep1=()=>core.sweep({secondPassAfterMs:0});
+const sweep1=()=>core.sweep({runForMs:0});
 
 alerts.set("a1",{senderUid:"kid",helperUids:["mom","dad"],state:"open",acks:{}});
 assert.equal((await core.alertCreated({alertId:"a1",alert:alerts.get("a1")})).status,"sent");
@@ -36,7 +38,8 @@ assert.equal(sentLog.length,40,"20 rings x 2 helpers — it never stops on its o
 assert.equal(sentLog.at(-1)[1],"HELP — Lucas");
 /* One scheduled run rings twice: now and 30 seconds later. */
 sentLog.length=0;now+=HELP_REALERT_MS;
-await core.sweep({sleep:async ms=>{assert.equal(ms,30*1000);now+=ms;}});
+slept=[];await core.sweep();
+assert.ok(slept.length>0&&slept.every(ms=>ms===5*1000),"looks every 5 seconds");
 assert.equal(sentLog.length,4,"two rings per minute x 2 helpers");
 
 /* No idle wait (owner, 1 Dec 2026): with no unanswered HELP, a run does not pause 30 seconds. */
@@ -44,13 +47,13 @@ assert.equal(sentLog.length,4,"two rings per minute x 2 helpers");
   const idleAlerts=new Map([["z1",{senderUid:"kid",helperUids:["mom"],state:"open",acks:{mom:{at:1}},realertCount:3,nextAlertAtMs:1}],
                             ["z2",{senderUid:"kid",helperUids:["mom"],state:"safe",acks:{},realertCount:3,nextAlertAtMs:1}]]);
   const idleRepo={...repo,async listOpenAlerts(){return [...idleAlerts].filter(([,a])=>a.state==="open").map(([id,alert])=>({id,alert}));},async deleteAlertsBefore(){return 0;}};
-  const idle=createHelpCore({repo:idleRepo,push,nowMs:()=>now,logger:{}});
   let waits=0;sentLog.length=0;
-  await idle.sweep({sleep:async()=>{waits++;}});
+  const idle=createHelpCore({repo:idleRepo,push,nowMs:()=>now,logger:{},sleep:async()=>{waits++;}});
+  await idle.sweep();
   assert.equal(waits,0,"answered or closed HELP only: no 30-second wait");
   assert.equal(sentLog.length,0,"answered or closed HELP: no ring");
   idleAlerts.clear();
-  await idle.sweep({sleep:async()=>{waits++;}});
+  await idle.sweep();
   assert.equal(waits,0,"no HELP at all: no 30-second wait");
 }
 assert.equal(stillRinging({state:"open",acks:{}}),true);
@@ -85,3 +88,44 @@ assert.equal(m.apns.payload.aps.sound,"help_alarm.caf","iPhone/iPad play the HEL
 assert.equal(m.apns.headers["apns-collapse-id"],"help-"+m.data.alertId,"iPhone/iPad: a new ring replaces the previous HELP notification");
 assert.throws(()=>helpFcmMessage(["t".repeat(30)],{alertId:"a1",kind:"alert",notificationBody:"I am at 12 Main St"}),/Unapproved/);
 console.log("HELP server core gate passed");
+
+/* Owner, 2 Dec 2026: every ring about 30 seconds apart from the very first one (it was up to
+ * 60 s after the first ring), real timing: HELP pressed 10 s past the minute, the checker
+ * wakes on the minute, the creating function sends ring 2. Stops on "I'm on it" and on "I'm OK". */
+{
+  const MIN=60*1000;let t=100*MIN+10*1000;            // HELP pressed at :10
+  const store=new Map(),rings=[];
+  const r2={...repo,
+    async markSent(id,f){store.set(id,{...store.get(id),...f});},
+    async claimRing(id,at){const a=store.get(id);if(!realertDue(a,at))return null;const n=Number(a.realertCount||0)+1;store.set(id,{...a,realertCount:n,nextAlertAtMs:at+HELP_REALERT_MS,lastAlertAtMs:at});return{...a,realertCount:n};},
+    async listOpenAlerts(){return [...store].filter(([,a])=>a.state==="open").map(([id,alert])=>({id,alert}));}};
+  const p2={async sendToDevices({uid}){if(uid==="mom")rings.push(t);return{sent:1,failed:0};}};
+  const c=createHelpCore({repo:r2,push:p2,nowMs:()=>t,logger:{},sleep:async ms=>{t+=ms;}});
+  store.set("h1",{senderUid:"kid",helperUids:["mom","dad"],state:"open",acks:{}});
+  const pressed=t;
+  await c.alertCreated({alertId:"h1",alert:store.get("h1")});      // ring 1 now, ring 2 after 30 s
+  for(let m=101;m<=106;m++){t=m*MIN;await c.sweep();}             // the checker, every minute
+  const gaps=rings.slice(1).map((x,i)=>(x-rings[i])/1000);
+  assert.equal(rings[0],pressed,"first ring at once");
+  assert.equal(rings[1]-pressed,30*1000,"second ring 30 s after the first");
+  assert.ok(gaps.every(g=>g>=30&&g<=35),"every ring 30-35 s apart: "+gaps.join(","));
+  assert.ok(rings.length>=12,"rings kept coming: "+rings.length);
+  /* Never twice at the same moment: the creating function and the checker both try. */
+  const before=rings.length;store.set("h1",{...store.get("h1"),nextAlertAtMs:t});
+  await Promise.all([c.sweep({runForMs:0}),c.sweep({runForMs:0})]);
+  assert.equal(rings.length,before+1,"one ring, not two");
+  /* "I'm on it" stops the rings, and the checker stops at once (no paid waiting). */
+  store.set("h1",{...store.get("h1"),acks:{mom:{at:t}},nextAlertAtMs:t});
+  const n1=rings.length;let s0=t;t=107*MIN;await c.sweep();
+  assert.equal(rings.length,n1,"answered: no more rings");assert.equal(t,107*MIN,"answered: no waiting");
+  /* "I'm OK" (closed) stops them too. */
+  store.set("h2",{senderUid:"kid",helperUids:["mom"],state:"open",acks:{},nextAlertAtMs:t});
+  store.set("h2",{...store.get("h2"),state:"safe"});
+  await c.sweep();assert.equal(rings.length,n1,"closed: no more rings");
+  /* Answered during the 30 s before ring 2: ring 2 is not sent. */
+  t=200*MIN;store.set("h3",{senderUid:"kid",helperUids:["mom"],state:"open",acks:{}});
+  const c3=createHelpCore({repo:r2,push:p2,nowMs:()=>t,logger:{},sleep:async ms=>{t+=ms;store.set("h3",{...store.get("h3"),acks:{mom:{at:t}}});}});
+  const n3=rings.length;await c3.alertCreated({alertId:"h3",alert:store.get("h3")});
+  assert.equal(rings.length,n3+1,"answered before ring 2: only ring 1");
+  console.log("PASS: HELP rings every 30-35 s from the first ring ("+gaps.length+" gaps: "+[...new Set(gaps)].join("/")+" s), one ring at a time, stops on I'm on it and I'm OK");
+}
