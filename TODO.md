@@ -1,6 +1,6 @@
 ## Owner to-do (added 4 Dec 2026) — not started, build only on owner's go
 
-- [ ] **Profile picture: pick a photo, no URL** (owner, 4 Dec): in Settings > Profile, replace the "Profile picture URL" box with a simple "Choose picture" button — pick a photo from the phone/computer (or take one), see it in the circle, Save. No typing of a web link. Picture stored safely for the account (size limited, shrunk to a small round avatar); works the same on iPhone, iPad, Android, Fire and web.
+- [ ] **Profile picture: pick a photo, no URL** (owner, 4 Dec): in Settings > Profile, replace the "Profile picture URL" box with a simple "Choose picture" button. The photo can come from the **photo gallery, Files, or the camera**. Once selected, it is **automatically fitted and resized** to the round profile picture slot (centred, cropped to a square, shrunk to avatar size) — no manual cropping, no typing of a web link. Then Save. Picture stored safely for the account; works the same on iPhone, iPad, Android, Fire and web.
 
 ## 2026-11-28 — Current status reconciliation (documentation only)
 
