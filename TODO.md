@@ -10,6 +10,10 @@ Illustrated 1.1.88 [user guide](https://www.cuberoot-systems.com/fidunio/guide/)
 
 ---
 
+## Owner to-do (added 4 Dec 2026) — not started, build only on owner's go
+
+- [ ] **Profile picture: pick a photo, no URL** (owner, 4 Dec): in Settings > Profile, replace the "Profile picture URL" box with a simple "Choose picture" button — pick a photo from the phone/computer (or take one), see it in the circle, Save. No typing of a web link. Picture stored safely for the account (size limited, shrunk to a small round avatar); works the same on iPhone, iPad, Android, Fire and web.
+
 ## 1.1.88 (owner 27 Nov)
 
 - [x] Chat notification tapped first while FIDUNIO was asleep -> now the red HELP screen (server check before deciding).
