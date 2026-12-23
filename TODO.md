@@ -1,3 +1,9 @@
+## Owner to-do (added 23 Dec 2026) — not started, build only on owner's go
+
+- [ ] **Edit a sent message** (owner, 23 Dec): the sender can change the text of a message they created/sent, from the press-and-hold menu. Recipients see the new text with a small "Edited" mark. The edited text stays end-to-end encrypted (direct and group). Works on iPhone, iPad, Android, Fire and web.
+- [ ] **Online indicator** (owner, 23 Dec): show whether the chat partner is online / available now (e.g. a dot on their name in the chat list and chat header). Must not expose anything beyond online/offline.
+- [ ] **Investigate: database failure message on first HELP** (owner, 23 Dec): a database failure message appeared when HELP was used for the first time and the person asking for help had **no previous chat** with the helpers. Find the cause with evidence (reproduce in the simulator: fresh user, HELP contacts with no existing conversation, first HELP), then fix so first HELP always works with no error. HELP must never fail because a chat does not exist yet.
+
 ## Owner to-do (added 4 Dec 2026) — not started, build only on owner's go
 
 - [ ] **Profile picture: pick a photo, no URL** (owner, 4 Dec): in Settings > Profile, replace the "Profile picture URL" box with a simple "Choose picture" button. The photo can come from the **photo gallery, Files, or the camera**. Once selected, it is **automatically fitted and resized** to the round profile picture slot (centred, cropped to a square, shrunk to avatar size) — no manual cropping, no typing of a web link. Then Save. Picture stored safely for the account; works the same on iPhone, iPad, Android, Fire and web.
