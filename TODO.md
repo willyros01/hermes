@@ -69,9 +69,19 @@ Illustrated 1.1.88 [user guide](https://www.cuberoot-systems.com/fidunio/guide/)
 
 - [ ] **FID-ANDROID-BACK-20261124 — FIDUNIO ignores Android's Back swipe.** Investigation (Pixel emulator, Android 14, gesture navigation; workflow `android-gestures.yml` on `simulator-tests`, run 45459919469): Back swipe from the edge did NOTHING, both from FIDUNIO Settings and from the main Messages screen (Android's own Settings app behaved normally). App switching along the bottom line and swipe-up to Home DO work, but FIDUNIO came back LOCKED every time (fixed by FID-LOCK-GRACE-20261124). Required: Back closes an open pop-up/menu first; from an inner screen (chat, Settings, Group Info…) goes to the previous FIDUNIO screen; on the main Messages screen sends FIDUNIO to the background (not closed). Same for the 3-button Back key (not yet measured). Acceptance: rerun the gesture probe — every swipe as expected, including the Back key. No iOS change.
 
-## 2026-11-24 — Long-term only: live encrypted voice calls
+## 2026-11-24 — Live encrypted voice calls — MOVED TO IN-DEPTH ANALYSIS (owner, 23 Dec 2026)
 
-- Owner decision: voice calls are a long-term goal and are NOT part of the next build.
+- Owner decision 24 Nov: long-term goal, not part of the next build.
+- **Owner decision 23 Dec: move to in-depth analysis.** Not a build authorization; build only on owner's go after the analysis.
+- **Scope:** voice only (no video); **one-to-one AND group calls** (family use); **iPhone, iPad, Android/Fire apps only — NO web app voice calls.**
+- Analysis must cover, with evidence, before any build proposal:
+  1. Ringing when FIDUNIO is closed: Apple's calling system (CallKit + VoIP push) and Android's; App Store review impact (app code change unavoidable).
+  2. Relay: Cloudflare TURN free tier (1,000 GB/month per Cloudflare's product page) — confirm whether a credit card must be on file; if so, a hard limit so nothing is ever charged. Owner wants free only.
+  3. Group calls: phone-to-phone for small groups (every phone sends to every other) vs a group-call server (e.g. Cloudflare Realtime SFU, same shared free tier). State the family group size it must support, and whether a group-call server could hear the audio — owner requires true end-to-end encryption.
+  4. Encryption: calls tied to FIDUNIO account identities; relay/server must never be able to listen.
+  5. Small Firebase server task for short-lived relay passes — within Google's free allowance.
+  6. Testing: what simulators can prove vs what needs two or more real devices; full regression on existing FIDUNIO features.
+  7. Effort estimate and phased batch plan.
 
 ## 2026-11-08 — Copy and paste do not work (owner report; NOT STARTED — development freeze, needs explicit go-ahead)
 
