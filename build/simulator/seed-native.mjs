@@ -14,7 +14,7 @@ const suffix=(process.env.GITHUB_RUN_ID||Date.now())+'-'+randomBytes(3).toString
 const password='NativeSimulatorOnly-554411!';
 const peers=[];
 try{
-  for(const label of ['Owner','Bob','Carol']){
+  for(const label of ['Owner','Bob','Carol','Dave','Erin']){  /* Dave, Erin (24 Dec): Jax's case, first HELP to 4 contacts */
     const email=`${label.toLowerCase()}-${suffix}@simulator.invalid`;
     const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-only',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
     const v=await r.json();
@@ -37,5 +37,5 @@ try{
   });
   fs.mkdirSync(path.dirname(destination),{recursive:true});
   fs.writeFileSync(destination,JSON.stringify({project,alice,inviteToken,inviteId,peers:peers.map(({label,uid,email})=>({label,uid,email}))},null,2)+'\n',{mode:0o600});
-  console.log('PASS: disposable Owner/Bob/Carol and admin invitation seeded into LOCAL emulator; synthetic fixture written');
+  console.log('PASS: disposable Owner/Bob/Carol/Dave/Erin and admin invitation seeded into LOCAL emulator; synthetic fixture written');
 }finally{await test.cleanup();}

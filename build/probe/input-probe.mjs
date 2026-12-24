@@ -190,6 +190,62 @@ if(process.env.PROBE_DEVICE==='ipad'){
     await updateDoc(doc(bobDb,'helpAlerts',ref.id),{state:'safe',closedAt:serverTimestamp()});
     return{ok:r==='helpAlert'&&/Bob\s*needs HELP/.test(t),observed:`screen: ${r||'?'} "${t.replace(/\s+/g,' ').slice(0,60)}"; HELP trace ${tr}`,shots:[s]};
   });
+  /* Jax's case (owner 24 Dec, iPad mini, 21 Dec): first HELP to FOUR contacts who never chatted with the person.
+   * Saving the contacts makes the HELP group and a new chat with each contact; HELP follows soon after.
+   * The owner saw a database failure message. Same steps here, everything recorded. */
+  await check('IPAD-HELP-FIRST-FOUR','Restart, unlock; Settings → HELP: choose Carol, Owner, Dave and Erin (none ever chatted with Alice), Save; then hold HELP 3 s','"Saved."; "HELP is sent"; no error message anywhere; on the server: the alert for all 4, the HELP group with the HELP message, and a new chat with each of the 4',async()=>{
+    const {getDocs,getDoc}=await import('firebase/firestore');
+    const admin=async fn=>{let v;await env.withSecurityRulesDisabled(async c=>{v=await fn(c.firestore());});return v;};
+    const four=['Carol','Owner','Dave','Erin'].map(l=>fixture.peers.find(p=>p.label===l)).filter(Boolean);
+    if(four.length<4)return{ok:false,observed:'the test accounts Dave and Erin are missing',shots:[]};
+    let end=Date.now()+20000;while(Date.now()<end&&(await js('document.body.dataset.route||""').catch(()=>''))==='helpAlert')await sleep(1000);
+    await restartAndUnlock();
+    await js(WARN_HOOK).catch(()=>{});
+    await js('(()=>{window.__probePopups=[];window.alert=m=>{window.__probePopups.push(String(m));};return true})()');
+    await d.press('#tabletSettingsBtn');
+    await until(()=>js('!!document.querySelector("#helpChoose,#helpSave")'),'HELP card in Settings',40000);
+    if(!(await present('.help-helper')))await d.press('#helpChoose');
+    await until(()=>present('.help-helper'),'HELP contacts list',20000);
+    const want=four.map(p=>'Simulator '+p.label);
+    for(let i=0;i<3;i++){
+      const state=await js(`JSON.stringify([...document.querySelectorAll(".help-helpers label")].map((l,i)=>({i:i+1,t:l.textContent.trim(),on:!!l.querySelector("input")?.checked})))`).then(JSON.parse);
+      const todo=state.filter(x=>want.some(w=>x.t.includes(w))!==x.on);
+      if(!todo.length)break;
+      for(const x of todo){await d.press(`.help-helpers label:nth-child(${x.i})`);await sleep(700);}
+    }
+    const chosen=await js(`JSON.stringify([...document.querySelectorAll(".help-helpers label")].filter(l=>l.querySelector("input")?.checked).map(l=>l.textContent.trim()))`).then(JSON.parse);
+    await d.press('#helpSave');
+    await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',40000).catch(()=>{});
+    const saved=await js('document.querySelector("#helpSettingsMsg")?.textContent||""');
+    const s1=await shot('ipad-help-four-saved');
+    await d.press('#tabletNewBtn').catch(()=>{});await sleep(1000);
+    if(await present('#backBtn'))await d.press('#backBtn').catch(()=>{});
+    await until(()=>present('#helpFab'),'HELP bar',30000);
+    await d.press('#helpFab');await until(()=>present('#helpHold'),'HELP hold screen',20000);
+    const hp=await screenPoint('#helpHold');await longPressAt(hp,3000);
+    end=Date.now()+12000;while(Date.now()<end){try{const a=iosFind(x=>/^(Allow While Using App|Allow Once|Allow)$/.test(iosLabel(x)));if(a){await iosTap(a);break;}}catch{}await sleep(1000);}
+    await until(()=>present('#helpOk'),'HELP is sent',40000).catch(()=>{});
+    await sleep(8000);
+    const t=await js('document.querySelector(".help-shell")?.innerText||""').catch(()=>'');
+    const all=await js('JSON.stringify(document.body.innerText.slice(0,3000))').then(JSON.parse).catch(()=>'');
+    const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
+    const warns=await js('JSON.stringify((window.__allWarn||[]).slice(-12))').then(JSON.parse).catch(()=>[]);
+    const tr=await js('JSON.stringify((globalThis.FIDUNIO_HELP_TRACE||[]).slice(-14))').catch(()=>'');
+    const s2=await shot('ipad-help-four-sent');
+    const fourUids=four.map(p=>p.uid);
+    const server=await admin(async db=>{
+      const alerts=(await getDocs(collection(db,'helpAlerts'))).docs.map(x=>x.data()).filter(a=>a.senderUid===aliceUid&&a.state==='open'&&fourUids.every(u=>(a.helperUids||[]).includes(u)));
+      const groups=(await getDocs(collection(db,'groups'))).docs.filter(g=>g.data().ownerUid===aliceUid&&String(g.data().name||'').startsWith('HELP'));
+      let groupMsgs=0;for(const g of groups)groupMsgs+=(await getDocs(collection(db,'groups',g.id,'messages'))).size;
+      const chats=[];for(const u of fourUids){const id='dm_'+[aliceUid,u].sort().join('_');const c=await getDoc(doc(db,'conversations',id));chats.push(c.exists()?(await getDocs(collection(db,'conversations',id,'messages'))).size:-1);}
+      return{alerts:alerts.length,groups:groups.length,groupMsgs,chats};
+    });
+    fs.writeFileSync(path.join(out,'ipad-help-first-four.txt'),JSON.stringify({chosen,saved,screen:t,page:all,popups,warnings:warns,trace:tr,server},null,1));
+    const bad=/fail|error|denied|could not|couldn't|unavailable|permission|database/i;
+    const ok=/Saved/.test(saved)&&chosen.length===4&&/HELP is sent/.test(t)&&!bad.test(t)&&!popups.length&&server.alerts===1&&server.groups>=1&&server.groupMsgs>0&&server.chats.every(n=>n>0);
+    if(await present('#helpOk'))await d.press('#helpOk').catch(()=>{});
+    return{ok,observed:`chosen: ${JSON.stringify(chosen)}; save: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,140)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; app warnings: ${warns.length?JSON.stringify(warns.slice(-5)):'none'}; server: alert for all 4: ${server.alerts}, HELP group: ${server.groups} with ${server.groupMsgs} message(s), new chats (messages each): ${JSON.stringify(server.chats)}`,shots:[s1,s2]};
+  });
   await env.cleanup().catch(()=>{});
   const lines=[`# FIDUNIO input probe — ${platform} iPad — ${label}`,'','| Check | What | Expected | Observed | |','|---|---|---|---|---|'];
   for(const r of results)lines.push(`| ${r.id} | ${r.what} | ${r.expected} | ${String(r.observed).replace(/\|/g,'/')} | ${r.ok?'as expected':'**DIFFERENT**'} |`);
