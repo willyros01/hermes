@@ -1,0 +1,6 @@
+{
+ "screen": "HELP is sent\nSimulator Carol is being called. Stay where you are.\nYou: HELP Open in Maps\n\nSend\nI'm OK now",
+ "popups": [],
+ "errors": [],
+ "trace": "[\"11:07:59 start\",\"11:07:59 stop\",\"11:08:00 settings snapshot exists=false cache=false pending=false contacts=-\",\"11:08:00 settings applied (server read) contacts=0\",\"11:08:00 reach saved false\",\"11:08:00 HELP contact of 0\",\"11:10:16 HELP contact of 0\",\"11:10:50 settings card contacts=0\",\"11:11:04 settings card contacts=0\",\"11:12:47 HELP contact of 0\",\"11:12:58 settings card contacts=0\",\"11:13:01 settings card contacts=0\",\"11:13:06 settings snapshot exists=true cache=false pending=true contacts=1\",\"11:13:06 settings applied (this phone's save) contacts=1\",\"11:13:06 saved contacts=1\",\"11:13:06 settings snapshot exists=true cache=false pending=false contacts=1\",\"11:13:18 settings card contacts=1 (Saved.)\"]"
+}
