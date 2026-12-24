@@ -143,10 +143,13 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
   /* The HELP chat: the direct chat with a single contact, else the HELP group. */
   async function sendToChat(helperUids,text){
     if(helperUids.length>=2){
-      const gid=await chat.ensureGroup(helperUids,nameOf(st.uid)).catch(e=>{st.lastError=e?.message||String(e);return null;});
+      /* 24 Dec (Jax, 21 Dec): plain words on the screen, never the database's own wording; details go to the trace. */
+      const gid=await chat.ensureGroup(helperUids,nameOf(st.uid)).catch(e=>{trace("HELP group not ready "+(e?.code||e?.message||e));return null;});
       if(gid){await chat.sendGroup(gid,text);return;}
     }
-    for(const uid of helperUids){try{await chat.sendDirect(uid,text);}catch(e){st.lastError=e?.message||String(e);}}
+    const missed=[];
+    for(const uid of helperUids){try{await chat.sendDirect(uid,text);}catch(e){missed.push(uid);trace("HELP message not sent to "+uid.slice(0,6)+" "+(e?.code||e?.message||e));}}
+    if(missed.length)st.lastError=`Not sent to ${joinNames(missed.map(nameOf))} yet. FIDUNIO keeps trying.`;
   }
   /* Send. It counts as sent only when the server has the alert document. */
   async function sendAlert(){
@@ -184,8 +187,32 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
     await s.setDoc(s.doc(db(),"helpSettings",st.uid),{enabled:clean.length>0,helperUids:clean,protected:false,updatedAt:s.serverTimestamp()});
     st.settings={enabled:clean.length>0,helperUids:clean.slice()};st.settingsLoaded=true;   /* the server has it */
     trace("saved contacts="+clean.length);
-    if(clean.length>=2)await chat.ensureGroup(clean,nameOf(st.uid)).catch(e=>console.warn("HELP chat group",e));
-    for(const uid of added){try{await chat.sendDirect(uid,encodeHelpCard({alertId:"contact",kind:"contact"}));}catch{}}
+    if(clean.length>=2)await chat.ensureGroup(clean,nameOf(st.uid)).catch(e=>{console.warn("HELP chat group",e);trace("HELP group not made at save "+(e?.code||e?.message||e));});
+    /* 24 Dec (Jax, 21 Dec): the first of four new contacts never got its chat and nobody was told. Each new contact's
+     * chat counts only once it is really made: 3 tries a few seconds apart, then FIDUNIO keeps trying in the background
+     * and Settings says so in plain words. */
+    const unreached=[];
+    for(const uid of added){if(!(await contactCard(uid,3)))unreached.push(uid);}
+    if(unreached.length)void keepTryingContacts(unreached,generation);
+    return unreached;
+  }
+  async function contactCard(uid,tries){
+    for(let i=0;i<tries;i++){
+      try{await chat.sendDirect(uid,encodeHelpCard({alertId:"contact",kind:"contact"}));trace("contact chat ready "+uid.slice(0,6));return true;}
+      catch(e){trace("contact chat try "+(i+1)+" failed "+uid.slice(0,6)+" "+(e?.code||e?.message||e));}
+      if(i<tries-1)await new Promise(r=>setTimeout(r,2000*(i+1)));
+    }
+    return false;
+  }
+  async function keepTryingContacts(uids,gen){
+    let left=uids.slice();
+    for(let round=0;round<20&&left.length;round++){
+      await new Promise(r=>setTimeout(r,30000));
+      if(gen!==generation)return;
+      const still=[];
+      for(const uid of left){if(!st.settings.helperUids.includes(uid))continue;if(!(await contactCard(uid,1)))still.push(uid);}
+      left=still;
+    }
   }
 
   /* KISS: no account protection any more; Sign Out never needs a HELP PIN. */
@@ -518,10 +545,12 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
     host.querySelector("#helpSave")?.addEventListener("click",async e=>{
       const btn=e.currentTarget;btn.disabled=true;msg.textContent="Saving…";
       try{
-        await saveHelpers([...host.querySelectorAll(".help-helper:checked")].map(x=>x.value));
-        st.choosing=false;st.settingsMsg="Saved.";setTimeout(()=>{st.settingsMsg="";},6000);
+        const unreached=await saveHelpers([...host.querySelectorAll(".help-helper:checked")].map(x=>x.value));
+        st.choosing=false;
+        st.settingsMsg=unreached?.length?`Saved. ${joinNames(unreached.map(nameOf))} not reached yet. FIDUNIO keeps trying.`:"Saved.";
+        setTimeout(()=>{st.settingsMsg="";},unreached?.length?15000:6000);
         const h=document.querySelector("#helpSettingsHost");if(h)void mountSettingsCard(h);
-      }catch(err){btn.disabled=false;msg.textContent="Not saved: "+(err?.message||err)+". Your HELP contacts are unchanged.";}
+      }catch(err){btn.disabled=false;trace("HELP contacts not saved "+(err?.code||err?.message||err));msg.textContent="Not saved. Check the connection and tap Save again. Your HELP contacts are unchanged.";}
     });
   }
   /* Contacts whose notifications are off on every device they use (or who have not opened a FIDUNIO that reports it). */
