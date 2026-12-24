@@ -223,7 +223,8 @@ if(label==='fix')await check('SELECT-TEXT','Press and hold a message, Select Tex
 /* 1c. LINKS: a web address is tappable, asks first, Cancel stays, Open leaves for the browser (fix branch). */
 if(label==='fix')await check('LINK','Send "Visit https://example.com today", tap the link: Cancel, then tap again: Open','"Open this link?" first; Cancel stays in the chat; Open shows the web page outside FIDUNIO',async()=>{
   await openChat();await sendText('Visit https://example.com today');await hideKeyboard();
-  const lp=async()=>{const r=await js(`(()=>{const a=[...document.querySelectorAll("#chatArea a.msg-link")].pop();if(!a)return null;a.id="probeLink";return true})()`);return r?await screenPoint('#probeLink'):null;};
+  /* The text link (not the preview card). The chat can be redrawn when a preview arrives, so mark and measure again. */
+  const lp=async()=>{for(let i=0;i<5;i++){const r=await js(`(()=>{const a=[...document.querySelectorAll("#chatArea a.msg-link:not(.link-preview)")].pop();if(!a)return null;a.id="probeLink";return true})()`);const p=r?await screenPoint('#probeLink'):null;if(p)return p;await sleep(1500);}return null;};
   let p=await lp();if(!p)return{ok:false,observed:'the address is not a link',shots:[await shot('link-missing')]};
   await tapAt(p);const asked=await until(()=>present('#openLinkTitle'),'Open this link?',8000).then(()=>true,()=>false);const s1=await shot('link-ask');
   if(asked)await tapAt(await screenPoint('#modalCancel'));await sleep(1500);
@@ -252,7 +253,8 @@ if(label==='fix'){
     await openChat();
     const seen=await until(async()=>/Example Domain/.test(await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText).join(" | ")')),'preview card',75000).then(()=>true,()=>false);
     const t=await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText.replace(/\\s+/g," ")).join(" | ")');const s=await shot('link-preview');
-    return{ok:seen,observed:seen?`preview shown: "${t.slice(0,80)}"`:`no preview card (${t||'none'})`,shots:[s]};
+    const trace=await js('JSON.stringify(globalThis.FIDUNIO_LINK_TRACE||[])').catch(()=>'');
+    return{ok:seen,observed:(seen?`preview shown: "${t.slice(0,80)}"`:`no preview card (${t||'none'})`)+`; page reads: ${trace}`,shots:[s]};
   });
 
   await check('EDIT','Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save','the message now reads "Edited 202" with the word "Edited"; the server has the new encrypted text (still encrypted, no plain text)',async()=>{
@@ -923,7 +925,7 @@ if(label==='fix'){
     await until(async()=>/can't hear HELP/.test(await js('document.querySelector("#helpReachNote")?.innerText||""')),'warning',15000).catch(()=>{});
     const before=await js('document.querySelector("#helpReachNote")?.innerText||""');const s1=await shot('help-reach-warning');
     await setDoc(doc(bobDb,'helpReach',bobUid),{devices:{'bob-phone':true},updatedAt:serverTimestamp()},{merge:true});
-    await toSettings();await sleep(5000);
+    await toSettings();await until(async()=>!/can't hear HELP/.test(await js('document.querySelector("#helpReachNote")?.innerText||""')),'warning gone',20000).catch(()=>{});
     const after=await js('document.querySelector("#helpReachNote")?.innerText||""');const s2=await shot('help-reach-ok');
     return{ok:/Bob can't hear HELP yet/.test(before)&&!after.trim(),observed:`before: "${before.replace(/\s+/g,' ').slice(0,90)}"; after: "${after.replace(/\s+/g,' ').slice(0,60)||'no warning'}"`,shots:[s1,s2]};
   });
