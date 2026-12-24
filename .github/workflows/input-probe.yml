@@ -33,12 +33,12 @@ jobs:
           # PLATFORMS lines: android-released android-fix ios-released ios-fix
           P="$(cat build/probe/PLATFORMS 2>/dev/null || echo 'android-released android-fix ios-released ios-fix')"
           mk(){ out="["; sep=""; for l in released fix; do case " $P " in *" $1-$l "*) r=$2; [ $l = fix ] && r=$3; out="$out$sep{\"label\":\"$l\",\"ref\":\"$r\"}"; sep=",";; esac; done; echo "$out]"; }
-          echo "android=$(mk android Android fix/nov24-android)" >> "$GITHUB_OUTPUT"
-          IOS="$(mk ios ios fix/nov24-ios)"
+          echo "android=$(mk android Android fix/dec24-android)" >> "$GITHUB_OUTPUT"
+          IOS="$(mk ios ios fix/dec24-ios)"
           # ipad-fix: the fix branch on an iPad simulator (two-panel layout), short HELP-bar probe.
           addios(){ if [ "$IOS" = "[]" ]; then IOS="[$1]"; else IOS="${IOS%]},$1]"; fi; }
           case " $P " in *" ipad-released "*) addios '{"label":"released","ref":"ios","device":"ipad"}';; esac
-          case " $P " in *" ipad-fix "*) addios '{"label":"fix","ref":"fix/nov24-ios","device":"ipad"}';; esac
+          case " $P " in *" ipad-fix "*) addios '{"label":"fix","ref":"fix/dec24-ios","device":"ipad"}';; esac
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
   android:

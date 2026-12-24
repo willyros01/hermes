@@ -386,6 +386,51 @@ if(label==='fix'){
   else{try{run('xcrun',['simctl','location',UDID,'set','43.6532,-79.3832']);}catch(e){log('simctl location: '+e.message);}}
   await unlockIfLocked();
 
+  /* ---- FIRST HELP with NO earlier chat (owner, 23 Dec): a database failure message appeared when HELP was
+   * used for the first time and the person asking had never chatted with the helper. Carol has never chatted
+   * with Alice. Choose Carol only, hold HELP, and record every message shown. ---- */
+  const carolUid=fixture.peers.find(p=>p.label==='Carol').uid;
+  await check('HELP-FIRST-NO-CHAT','First HELP ever, to Simulator Carol, who has NEVER chatted with Alice: choose Carol only, Save, hold HELP 3 s','"HELP is sent", no error message anywhere (screen or pop-up); the server has the alert and the HELP message in a new Alice–Carol chat',async()=>{
+    await toSettings();
+    await realTap('#helpChoose');await until(()=>present('.help-helper'),'contacts list',15000);
+    const k=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Carol/.test(l.textContent))+1');
+    if(!k)return{ok:false,observed:'Carol is not in the HELP contacts list',shots:[await shot('help-first-no-carol')]};
+    await setBox(`.help-helpers label:nth-child(${k}) input`,true);
+    await realTap('#helpSave');
+    await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);
+    const saved=await js('document.querySelector("#helpSettingsMsg").textContent');
+    await toMessages();await until(()=>present('#helpFab'),'HELP bar',20000);
+    /* Record every pop-up and console error from here on. */
+    await js('(()=>{window.__probePopups=[];const a=window.alert;window.alert=m=>{window.__probePopups.push(String(m));};window.__probeErrors=[];const w=console.warn,e=console.error;const keep=(k,args)=>{try{window.__probeErrors.push(k+": "+args.map(x=>x&&x.message?x.message+(x.code?" ("+x.code+")":""):String(x)).join(" ").slice(0,300));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
+    await realTap('#helpFab');await until(()=>present('#helpHold'),'HELP screen',15000);
+    const p=await screenPoint('#helpHold');await longPressAt(p,3000);
+    await allowLocation(12000);
+    await until(()=>present('#helpOk'),'HELP is sent',30000).catch(()=>{});
+    const dm='dm_'+[aliceUid,carolUid].sort().join('_');
+    let serverMsgs=0;const endT=Date.now()+30000;
+    while(Date.now()<endT){serverMsgs=await admin(async db=>(await getDocs(collection(db,'conversations',dm,'messages'))).size).catch(()=>0);if(serverMsgs>0)break;await sleep(1000);}
+    await sleep(4000);
+    const t=await js('document.querySelector(".help-shell")?.innerText||""');
+    const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
+    const errs=await js('JSON.stringify(window.__probeErrors||[])').then(JSON.parse).catch(()=>[]);
+    const tr=await js('JSON.stringify(globalThis.FIDUNIO_HELP_TRACE||[])').catch(()=>'');
+    fs.writeFileSync(path.join(out,'help-first-no-chat.txt'),JSON.stringify({screen:t,popups,errors:errs,trace:tr},null,1));
+    const s=await shot('help-first-no-chat');
+    const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open'&&(a.helperUids||[]).includes(carolUid));
+    const badText=/fail|error|denied|could not|couldn't|unavailable|permission|database/i;
+    const screenBad=badText.test(t);
+    const ok=/HELP is sent/.test(t)&&mine.length===1&&serverMsgs>0&&!popups.length&&!screenBad;
+    /* Close it so the next checks start clean: I'm OK now, then untick Carol. */
+    if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
+    await toSettings();
+    if(!(await present('.help-helper')))await realTap('#helpChoose');
+    await until(()=>present('.help-helper'),'contacts list',15000);
+    const k2=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Carol/.test(l.textContent))+1');
+    if(k2){await setBox(`.help-helpers label:nth-child(${k2}) input`,false);await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});}
+    await toMessages();
+    return{ok,observed:`settings: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,160)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; warnings/errors in the app: ${errs.length?JSON.stringify(errs.slice(-6)):'none'}; server: alert ${mine.length?'open for Carol':'MISSING'}, HELP message in new chat: ${serverMsgs>0?'yes':'NO'}`,shots:[s]};
+  });
+
   /* ---- KISS HELP (1.1.83): Choose → tick → Save; red HELP bar; hold 2 s; red "HELP is sent";
    * Write a message → the HELP chat; helper answers → green "<name> is coming"; I'm OK now. ---- */
   await check('HELP-SETTINGS','Settings → HELP: the contacts list is closed; tap "Choose HELP contacts", tick Simulator Bob, Save','list closed at first; "Saved."; the server has Bob as the only HELP contact',async()=>{
