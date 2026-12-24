@@ -219,7 +219,17 @@ jobs:
           set -Eeuo pipefail
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          SOCKET="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
+          # 24 Dec: on the Xcode 27 / macOS 27 Mac the web inspector socket was not found by the single lsof look
+          # (iPhone and iPad both stopped here). Look for up to 90 s, by lsof and by searching the temp folders.
+          SOCKET=""
+          for i in $(seq 1 45); do
+            SOCKET="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
+            [ -n "$SOCKET" ] || SOCKET="$(lsof -U 2>/dev/null | grep -o '/[^ ]*webinspectord_sim.socket' | head -1)"
+            [ -n "$SOCKET" ] || SOCKET="$(find /private/tmp /private/var/folders -name 'com.apple.webinspectord_sim.socket' -type s 2>/dev/null | head -1)"
+            [ -n "$SOCKET" ] && break; sleep 2
+          done
+          echo "Web inspector socket: ${SOCKET:-NOT FOUND}"
+          if [ -z "$SOCKET" ]; then echo "Simulator sockets seen:"; lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/[^ ]*' | sort -u | head -40; fi
           test -n "$SOCKET"
           mkdir -p out-probe
           nohup ios_webkit_debug_proxy -s "unix:$SOCKET" -F > out-probe/inspector.log 2>&1 &
