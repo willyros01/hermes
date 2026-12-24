@@ -137,6 +137,14 @@ let conversationDeleteTail=Promise.resolve();
 let reconnectRecoveryTail=Promise.resolve();
 let firebaseReady = false;
 let firebaseError = "";
+/* 24 Dec (owner): people see plain words, never the database's own error text (that stays in the log). */
+function plainSendProblem(err){
+  const code=String(err?.code||""),text=String(err?.message||err||"");
+  if(code==="fidunio/direct-delivery-denied")return text||"Message could not be delivered to this conversation.";
+  if(code==="OUTBOX_RECONCILIATION_TIMEOUT"&&err?.stage==="send-confirmation")return "Not confirmed yet. FIDUNIO checks again when the connection is back.";
+  if(/firebase|firestore|permission|insufficient|network|offline|unavailable|deadline|timed? ?out|did not respond|internal|quota/i.test(code+" "+text))return "Not sent yet. FIDUNIO keeps trying.";
+  return text;
+}
 let cloudGroupSubscriptionError = "";
 let firebaseUser = null;
 let pendingNotificationRoute=notificationRouteFromUrl(globalThis.location?.href||"");
@@ -1045,7 +1053,7 @@ function beginCloudConversationSubscription(){
     if(state.route==="messages" || state.route==="chat") render({background:true});
   }, err=>{
     cloudConversationSyncPending=false;
-    firebaseError=err?.message || String(err);
+    firebaseError=plainSendProblem(err);
     if(state.route==="settings") render({background:true});
     else if(state.route==="messages"||state.route==="chat")render({background:true});
   });
@@ -1088,7 +1096,7 @@ function reconcileVisibleDirectRead(conversationId,{forceServer=false}={}){
       if(firebaseError.startsWith("Read receipt failed:"))firebaseError="";
       return true;
     }catch(err){
-      firebaseError=`Read receipt failed: ${err?.message||String(err)}`;
+      console.warn("Read receipt failed",err);firebaseError="Read receipt failed: not sent yet. FIDUNIO keeps trying.";
       return false;
     }finally{
       directReadReconcilePromises.delete(id);
@@ -1443,7 +1451,7 @@ function beginCloudMessageSubscription(conversationId,{force=false}={}){
       };
     },
     err=>{
-      firebaseError=err?.message || String(err);
+      firebaseError=plainSendProblem(err);
       if(state.route==="settings") render({background:true});
     }
   );
@@ -1616,7 +1624,7 @@ async function initializeFirebaseLayer(){
     firebaseReady=true;
     firebaseUser=getFirebaseUser();
   }catch(err){
-    firebaseError=err?.message || String(err);
+    firebaseError=plainSendProblem(err);
   }
 }
 
@@ -2175,7 +2183,7 @@ function renderNewGroup(){
   app.innerHTML=`<main class="app-shell">${shellTop("New Group",'<button class="back-btn" id="backBtn">‹</button>','<button class="text-btn" id="nextBtn">Next</button>')}<section class="content"><input class="search" id="memberSearch" placeholder="Search FIDUNIO users" /><div class="chip-row" id="selectedChips"></div><div class="choice-list" id="memberChoices"><p class="small-note">Loading FIDUNIO users…</p></div></section></main>`;
   document.querySelector("#backBtn").onclick=()=>{state.route="newConversation";render()};
   const draw=(term="")=>{const selected=new Set(state.newGroupMembers),choices=document.querySelector("#memberChoices"),chips=document.querySelector("#selectedChips");if(!choices||!chips)return;chips.innerHTML=state.newGroupMembers.length?groupCandidates.filter(p=>selected.has(p.uid)).map(p=>`<span class="person-chip">${esc(p.displayName||p.email||p.uid)}</span>`).join(""):'<span class="small-note">Select at least 2 people for the group.</span>';choices.innerHTML=groupCandidates.filter(p=>String(p.displayName||p.email||p.uid).toLowerCase().includes(term.toLowerCase())).map(p=>`<button class="member-option ${selected.has(p.uid)?"selected":""}" data-id="${p.uid}"><div class="avatar">${initials(p.displayName||p.email||"U")}</div><div><strong>${esc(p.displayName||p.email||"FIDUNIO user")}</strong><div class="preview">FIDUNIO account</div></div><div class="checkmark">${selected.has(p.uid)?"✓":""}</div></button>`).join("")||'<p class="small-note">No matching FIDUNIO users.</p>';document.querySelectorAll("#memberChoices .member-option").forEach(btn=>btn.onclick=()=>{const id=btn.dataset.id;state.newGroupMembers=selected.has(id)?state.newGroupMembers.filter(x=>x!==id):[...state.newGroupMembers,id];draw(document.querySelector("#memberSearch").value);});document.querySelector("#nextBtn").disabled=state.newGroupMembers.length<2;};
-  draw();listCloudUsers().then(rows=>{groupCandidates=rows||[];draw(document.querySelector("#memberSearch")?.value||"");}).catch(err=>{firebaseError=err?.message||String(err);document.querySelector("#memberChoices").innerHTML=`<p class="warning-note">${esc(firebaseError)}</p>`;});document.querySelector("#memberSearch").oninput=e=>draw(e.target.value);document.querySelector("#nextBtn").onclick=()=>{if(state.newGroupMembers.length>=2){state.route="groupName";render();}};
+  draw();listCloudUsers().then(rows=>{groupCandidates=rows||[];draw(document.querySelector("#memberSearch")?.value||"");}).catch(err=>{firebaseError=plainSendProblem(err);document.querySelector("#memberChoices").innerHTML=`<p class="warning-note">${esc(firebaseError)}</p>`;});document.querySelector("#memberSearch").oninput=e=>draw(e.target.value);document.querySelector("#nextBtn").onclick=()=>{if(state.newGroupMembers.length>=2){state.route="groupName";render();}};
 }
 
 function renderGroupName(){
@@ -2262,6 +2270,9 @@ function renderChat(){
   };
   box.addEventListener("input",()=>{box.style.height="46px";box.style.height=Math.min(box.scrollHeight,120)+"px";saveComposerState();if(!isWideLayout())syncPhoneChatComposerInset({scrollBottom:true});});
   box.addEventListener("focus",saveComposerState);
+  bindPhoneKeyboardLift();
+  box.addEventListener("focus",()=>{liftPhoneComposerAboveKeyboard();setTimeout(liftPhoneComposerAboveKeyboard,350);});
+  box.addEventListener("blur",()=>setTimeout(liftPhoneComposerAboveKeyboard,350));
   box.addEventListener("blur",saveComposerState);
   box.addEventListener("select",saveComposerState);
   /* Keyboard stickers (iOS) and pasted pictures arrive as a paste with an image.
@@ -2275,13 +2286,32 @@ function renderChat(){
   });
   document.querySelector("#sendBtn").onclick=async event=>{
     const button=event.currentTarget;button.disabled=true;
-    try{await sendCurrent();}catch(err){alert(err?.message||String(err));}finally{if(button.isConnected)button.disabled=false;}
+    try{await sendCurrent();}catch(err){console.warn("Send failed",err);alert(plainSendProblem(err));}finally{if(button.isConnected)button.disabled=false;}
   };
   box.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.querySelector("#sendBtn")?.click();}});
   bindChatMessageProjectionActions();
   scheduleChatViewportRestore(c.id,viewport,chatRenderGeneration);
 }
 
+/* 24 Dec (owner, fix B): on a phone the iPhone keyboard covered the message box (or the screen scrolled it out of
+ * view), so it could not be pressed and held for Paste. Keep the box just above the keyboard, using the part of the
+ * screen the keyboard leaves visible. Phones only; the iPad/tablet layout and Android are unchanged (no keyboard
+ * overlap is measured there, so nothing moves). */
+let phoneKeyboardLiftBound=false;
+function liftPhoneComposerAboveKeyboard(){
+  const composer=document.querySelector(".composer-wrap"),vv=window.visualViewport;
+  if(!composer)return;
+  if(!vv||isWideLayout()){composer.style.bottom="";return;}
+  const covered=Math.round(window.innerHeight-(vv.height+vv.offsetTop));
+  composer.style.bottom=covered>40?`${covered}px`:"";
+  syncPhoneChatComposerInset();
+}
+function bindPhoneKeyboardLift(){
+  if(phoneKeyboardLiftBound||!window.visualViewport)return;
+  phoneKeyboardLiftBound=true;
+  window.visualViewport.addEventListener("resize",liftPhoneComposerAboveKeyboard);
+  window.visualViewport.addEventListener("scroll",liftPhoneComposerAboveKeyboard);
+}
 function syncPhoneChatComposerInset({scrollBottom=false}={}){
   const chat=document.querySelector("#chatArea"),composer=document.querySelector(".composer-wrap");
   if(!chat||!composer||isWideLayout())return;
@@ -2535,7 +2565,7 @@ async function continueSelectedAttachmentSend(record){
     const descriptor={attachmentId,messageId,kind,name:originalName,type:originalType,size:file.size,bytes,uid:firebaseUser.uid,conversationId:String(c.id),recipientUid:c.peerUid||null,groupId:c.cloudGroup?String(c.id):null,disappearAfterSeconds:readConversationDisappearSelection(state.disappearingByConversation,c.id)};
     const svc=createAttachmentSendService({stageEncryptedOutbox:async row=>{stagedMessage.text=JSON.stringify({fidunioAttachment:1,attachmentId:row.attachmentId,kind:row.attachmentKind,name:row.manifest.name,type:row.manifest.type,size:row.manifest.size,key:row.attachmentKey,storagePaths:row.storagePaths});stagedMessage.disappearAfterSeconds=row.disappearAfterSeconds;await persistState();render({background:true});},uploadEncryptedAttachment,commitAttachmentMessage:async row=>{if(c.cloudGroup)await queueGroupTextForApp({groupId:c.id,messageId:row.messageId,text:stagedMessage.text,time:stagedMessage.time,disappearAfterSeconds:row.disappearAfterSeconds,persistEncryptedOutbox:persistGroupOutboxPayload});else await queueOutboxMessage(c.id,stagedMessage);await flushQueuedAfterAuthoritativeReconcile();if(!c.cloudGroup)await scheduleAttachmentOutboxRetryIfPending({messageId:row.messageId,readOutboxMessage:getOutboxMessage,scheduleRetry:scheduleReconnectRecovery});},removeEncryptedOutbox:async()=>{}});
     await svc.send(descriptor);
-  }catch(err){stagedMessage.ephemeralAttachmentWait=false;stagedMessage.state="failed";await persistState();render({background:true});alert("Attachment could not be sent: "+(err?.message||err));}
+  }catch(err){stagedMessage.ephemeralAttachmentWait=false;stagedMessage.state="failed";await persistState();render({background:true});console.warn("Attachment send failed",err);alert("Attachment could not be sent: "+plainSendProblem(err));}
 }
 async function resumePendingLargeAttachmentSend(){
   const record=pendingLargeAttachmentSend;
@@ -2779,11 +2809,13 @@ async function flushQueuedAfterAuthoritativeReconcile({notifyUser=false}={}){
         await flushQueued({allowedCloudMessageIds:new Set(plan.replayMessageIds),notifyUser:cycleNotify});
         firebaseError="";
       }catch(err){
-        firebaseError=err?.message||String(err);
+        firebaseError=plainSendProblem(err);
         console.warn("Authoritative reconnect reconciliation failed; cloud Outbox replay blocked",err);
         if(isOutboxReconciliationTimeout(err)){
+          /* Nothing was sent: keep it queued and try again by itself; no pop-up with database wording (24 Dec). */
           await requeueUnattemptedSendingOutboxMessages();
-          if(cycleNotify)alert(firebaseError);
+          scheduleReconnectRecovery();
+          render({background:true});
         }else if(cycleNotify){
           render({background:true});
           alert(firebaseError);
@@ -2833,7 +2865,7 @@ async function flushQueued({allowedCloudMessageIds=null,notifyUser=false}={}){
         await markOutboxSendAttempted(payload.messageId);
         await flushGroupOutboxForApp(payload,{removeEncryptedOutbox:removeOutboxMessage});
         m.state="sent";await persistState();
-      }catch(err){m.state="failed";firebaseError=err?.message||String(err);await persistState();}
+      }catch(err){m.state="failed";firebaseError=plainSendProblem(err);await persistState();}
       if(state.route==="chat"&&String(state.selectedId)===String(payload.conversationId))render({background:true});
       continue;
     }
@@ -2850,12 +2882,16 @@ async function flushQueued({allowedCloudMessageIds=null,notifyUser=false}={}){
         if(state.route==="chat"&&String(state.selectedId)===String(payload.conversationId)) render({background:true});
 
         if(outboxCancellationRequests.has(String(payload.messageId))){m.state="queued";await persistState();continue;}
-        await markOutboxSendAttempted(payload.messageId);
-        sendAttempted=true;
-        if(outboxCancellationRequests.has(String(payload.messageId))){m.state="queued";await persistState();continue;}
+        /* 24 Dec (owner): the recipient lookup and the encryption are reads only. A slow database there means the
+         * message never left the phone, so it stays queued and is retried; it is never marked Failed. The durable
+         * "send attempted" mark is set just before the one write that sends it. */
         const peerUid=await awaitBoundedOutboxReconciliation(resolvePeerUidForConversation(payload.conversationId),{stage:"peer-resolution"});
         if(!peerUid)throw new Error("Recipient account identity is unavailable.");
         const encrypted=await awaitBoundedOutboxReconciliation(prepareAccountDirectMessage({uid:firebaseUser.uid,peerUid,conversationId:payload.conversationId,messageId:payload.messageId,text:payload.text,disappearingPurgeVersion:payload.disappearingPurgeVersion??null}),{stage:"envelope-preparation"});
+        if(outboxCancellationRequests.has(String(payload.messageId))){m.state="queued";await persistState();continue;}
+        await markOutboxSendAttempted(payload.messageId);
+        sendAttempted=true;
+        if(outboxCancellationRequests.has(String(payload.messageId))){m.state="queued";await persistState();continue;}
         await awaitBoundedOutboxReconciliation(sendCloudMessage(payload.conversationId,{id:payload.messageId,text:"",...encrypted,timeLabel:payload.time,state:"sent",disappearAfterSeconds:payload.disappearAfterSeconds??null}),{stage:"send-confirmation"});
 
         m.state="sent";
@@ -2879,9 +2915,11 @@ async function flushQueued({allowedCloudMessageIds=null,notifyUser=false}={}){
           // attempt boundary may return to Queued; ambiguous attempted work
           // remains Failed until authoritative reconciliation resolves it.
           m.state=(sendAttempted||timeoutRequiresFailedState(err))?"failed":"queued";
-          firebaseError=err?.message || String(err);
+          console.warn("Outbox send not completed",payload.messageId,err);
+          firebaseError=plainSendProblem(err);
           await persistState();
-          if(notifyUser)alert(firebaseError);
+          if(m.state==="queued")scheduleReconnectRecovery();
+          else if(notifyUser)alert(firebaseError);
         }
       }
     }else{
@@ -2982,11 +3020,11 @@ ${isAdmin?'<button class="secondary" id="addMemberBtn">＋ Add Member</button>':
       </section>
     </main>`;
   document.querySelector("#backBtn").onclick=()=>{state.route="chat";render()};
-  const rename=document.querySelector("#renameBtn");if(rename)rename.onclick=async()=>{const name=prompt("Rename group:",c.name);if(!name?.trim()||name.trim()===c.name)return;rename.disabled=true;try{await renameGroupForApp(c.id,name.trim());}catch(err){firebaseError=err?.message||String(err);alert(firebaseError);}finally{render();}};
+  const rename=document.querySelector("#renameBtn");if(rename)rename.onclick=async()=>{const name=prompt("Rename group:",c.name);if(!name?.trim()||name.trim()===c.name)return;rename.disabled=true;try{await renameGroupForApp(c.id,name.trim());}catch(err){firebaseError=plainSendProblem(err);alert(firebaseError);}finally{render();}};
   const add=document.querySelector("#addMemberBtn");if(add)add.onclick=()=>openAddMemberModal();
   document.querySelectorAll(".historyGrantBtn").forEach(btn=>btn.onclick=()=>{const member=c.members.find(m=>String(m.id)===String(btn.dataset.id));if(!member)return;state.modal={type:"history",memberId:member.id,historyChoice:"beginning",historyDate:""};render();});
-  document.querySelectorAll(".removeMemberBtn").forEach(btn=>btn.onclick=async()=>{const member=c.members.find(m=>String(m.id)===String(btn.dataset.id));if(!member||!confirm(`Remove ${member.name} from this group?`))return;btn.disabled=true;try{await removeGroupMemberForApp(c.id,member.id);}catch(err){firebaseError=err?.message||String(err);alert(firebaseError);}finally{render();}});
-  const leave=document.querySelector("#leaveBtn");if(leave)leave.onclick=async()=>{if(!confirm(`Leave ${c.name}? You will lose access to future messages.`))return;leave.disabled=true;try{await leaveGroupForApp(c.id);removeCloudGroupProjection(c.id);state.route="messages";state.selectedId=null;await persistState();}catch(err){firebaseError=err?.message||String(err);alert(firebaseError);}finally{render();}};
+  document.querySelectorAll(".removeMemberBtn").forEach(btn=>btn.onclick=async()=>{const member=c.members.find(m=>String(m.id)===String(btn.dataset.id));if(!member||!confirm(`Remove ${member.name} from this group?`))return;btn.disabled=true;try{await removeGroupMemberForApp(c.id,member.id);}catch(err){firebaseError=plainSendProblem(err);alert(firebaseError);}finally{render();}});
+  const leave=document.querySelector("#leaveBtn");if(leave)leave.onclick=async()=>{if(!confirm(`Leave ${c.name}? You will lose access to future messages.`))return;leave.disabled=true;try{await leaveGroupForApp(c.id);removeCloudGroupProjection(c.id);state.route="messages";state.selectedId=null;await persistState();}catch(err){firebaseError=plainSendProblem(err);alert(firebaseError);}finally{render();}};
   const bulkDelete=document.querySelector("#bulkDeleteSentBtn");if(bulkDelete)bulkDelete.onclick=()=>{state.modal={type:"bulkDeleteSentConfirm",conversationId:c.id,messageKind:"group",conversationName:c.name};render();};
 }
 
@@ -2995,7 +3033,7 @@ function openAddMemberModal(){
   const revision=++addMemberDirectoryRevision,groupId=String(c.id);
   state.modal={type:"addMember",groupId,revision,options:[],selected:null,loading:true};render();
   const currentIds=new Set(c.members.map(m=>String(m.id)));
-  awaitBoundedGroupMemberDirectory(listCloudUsers()).then(rows=>{if(state.modal?.type!=="addMember"||state.modal.revision!==revision||state.modal.groupId!==groupId)return;const available=(rows||[]).filter(p=>!currentIds.has(String(p.uid))).map(p=>({id:p.uid,name:p.displayName||p.email||p.uid}));state.modal={type:"addMember",groupId,revision,options:available,selected:available[0]?.id||null,loading:false};render();}).catch(err=>{firebaseError=err?.message||String(err);if(state.modal?.type==="addMember"&&state.modal.revision===revision&&state.modal.groupId===groupId){state.modal={type:"addMember",groupId,revision,options:[],selected:null,loading:false,error:firebaseError};render();}});
+  awaitBoundedGroupMemberDirectory(listCloudUsers()).then(rows=>{if(state.modal?.type!=="addMember"||state.modal.revision!==revision||state.modal.groupId!==groupId)return;const available=(rows||[]).filter(p=>!currentIds.has(String(p.uid))).map(p=>({id:p.uid,name:p.displayName||p.email||p.uid}));state.modal={type:"addMember",groupId,revision,options:available,selected:available[0]?.id||null,loading:false};render();}).catch(err=>{firebaseError=plainSendProblem(err);if(state.modal?.type==="addMember"&&state.modal.revision===revision&&state.modal.groupId===groupId){state.modal={type:"addMember",groupId,revision,options:[],selected:null,loading:false,error:firebaseError};render();}});
 }
 
 function renderModal(){
@@ -3307,7 +3345,7 @@ function renderModal(){
       if(!p||!c)return;
       confirm.disabled=true;
       try{await addGroupMemberForApp(c.id,p.id);state.modal=null;host.remove();render();}
-      catch(err){firebaseError=err?.message||String(err);confirm.disabled=false;alert(firebaseError);}
+      catch(err){firebaseError=plainSendProblem(err);confirm.disabled=false;alert(firebaseError);}
     };
   } else if(modal.type==="conversationActions"){
     const c=state.conversations.find(x=>String(x.id)===String(modal.conversationId));
@@ -3470,7 +3508,7 @@ function renderModal(){
       let boundary;if(modalNow.historyChoice==="beginning")boundary={kind:"beginning"};else{if(!modalNow.historyDate)return alert("Choose the first date to share.");const at=new Date(`${modalNow.historyDate}T00:00:00`);if(Number.isNaN(at.getTime()))return alert("Choose a valid date.");boundary={kind:"timestamp",at};}
       const confirmBtn=host.querySelector("#modalConfirm");confirmBtn.disabled=true;
       try{const result=await grantGroupHistoryForApp(c.id,member.id,boundary);state.modal=null;host.remove();alert(`Earlier history granted (${result.totalCopies} message${result.totalCopies===1?"":"s"}).`);render();}
-      catch(err){firebaseError=err?.message||String(err);confirmBtn.disabled=false;alert(firebaseError);}
+      catch(err){firebaseError=plainSendProblem(err);confirmBtn.disabled=false;alert(firebaseError);}
     };
   }
   host.onclick=e=>{if(e.target===host){state.modal=null;host.remove();render()}};
@@ -3629,7 +3667,7 @@ function renderSettings(){
     firebaseError="";
     signInBtn.disabled=true;signInBtn.textContent="Signing in…";
     try{ await signInFidunio(email,password); }
-    catch(err){firebaseError=err?.message||String(err);render();}
+    catch(err){firebaseError=plainSendProblem(err);render();}
   };
   const createBtn=document.querySelector("#firebaseCreateBtn");
   if(createBtn) createBtn.onclick=async()=>{
@@ -3640,7 +3678,7 @@ function renderSettings(){
     firebaseError="";
     createBtn.disabled=true;createBtn.textContent="Creating…";
     try{ await createFidunioAccount(email,password,displayName); }
-    catch(err){firebaseError=err?.message||String(err);render();}
+    catch(err){firebaseError=plainSendProblem(err);render();}
   };
   const signOutBtn=document.querySelector("#firebaseSignOutBtn");
   if(signOutBtn) signOutBtn.onclick=async()=>{signOutBtn.disabled=true;try{await signOutWithNotificationCleanup();firebaseError="";render();}catch(err){signOutBtn.disabled=false;if(!signOutWasCancelled(err))alert(err?.message||String(err));}};
