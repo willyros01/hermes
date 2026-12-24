@@ -1,3 +1,15 @@
+## 1.1.89 (owner 24 Dec) — built and simulator tested; owner steps
+
+- [x] Edit a sent message (switched on by edp.txt).
+- [x] Online indicator (switched on by edp.txt).
+- [x] Profile picture: Choose picture / Take a picture, fitted automatically.
+- [x] Link previews (apps; web shows the plain link).
+- [ ] **Owner runs `edp.txt` in Cloud Shell** to switch on Edit message and the online mark. After it runs, Claude copies firestore.next.rules into firestore.rules (live = repo, needed by the next TestFlight build).
+- [ ] First HELP "database failure" with no earlier chat: NOT reproduced (simulator, 1 and 2 contacts). Owner: the exact words of the message, and which device, if it happens again.
+- [ ] iPhone Paste: the simulator cannot reach the iPhone Paste menu; owner checks on a real iPhone.
+- [x] iPad Settings slow / HELP bar missing after unlock: fixed in 1.1.84/1.1.85 (simulator: Settings filled in 1.7 s, HELP bar after every restart).
+- [x] Settings page moving when first opened: measured, does not move (0 points over 8 s).
+
 ## Owner to-do (added 23 Dec 2026) — not started, build only on owner's go
 
 - [ ] **Edit a sent message** (owner, 23 Dec): the sender can change the text of a message they created/sent, from the press-and-hold menu. Recipients see the new text with a small "Edited" mark. The edited text stays end-to-end encrypted (direct and group). Works on iPhone, iPad, Android, Fire and web.
