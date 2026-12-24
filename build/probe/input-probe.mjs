@@ -500,7 +500,9 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
   while(Date.now()<endP){
     await sleep(2000);
     after=await js('document.querySelectorAll("#chatArea .msg-row").length');
-    text=await js('[...document.querySelectorAll("#chatArea .msg-row")].slice(-1)[0]?.innerText||""');
+    /* The picture's own bubble (the newest row holding a picture card), not simply the last row: another message
+     * (e.g. one waiting from an earlier check) can sort below it (24 Dec). */
+    text=await js('(()=>{const rows=[...document.querySelectorAll("#chatArea .msg-row")];const pic=rows.filter(r=>r.querySelector("[class*=attachment],img")).slice(-1)[0];return (pic||rows.slice(-1)[0])?.innerText||""})()');
     serverAfter=await serverCount();
     if(after>before&&/\bSent\b|\bRead\b/.test(text)&&serverAfter>serverBefore)break;
   }
