@@ -62,7 +62,17 @@ async function screenPoint(selectorOrText){
 }
 const hideKeyboard=async()=>{await js('(()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();return true})()');await sleep(1500);};
 /* iPhone: find the system Paste item next to the message box by asking the touch layer what sits at each point. */
-function iosFindPasteNear(p){for(let dy=8;dy<=60;dy+=6)for(let dx=-30;dx<=120;dx+=10){try{const el=JSON.parse(idb('ui','describe-point',String(p.left+dx),String(p.bottom+dy),'--json'));if(/^Paste$/.test(iosLabel(el)))return{x:p.left+dx,y:p.bottom+dy};}catch{}}return null;}
+/* 24 Dec (fortified): the iPhone Paste menu normally appears ABOVE a box at the bottom of the screen; the old
+ * search only looked below it. Look in the whole screen's list first, then scan above and below the box. */
+function iosFindPasteNear(p){
+  try{const el=iosFind(x=>/^Paste$/.test(iosLabel(x)));if(el){const c=centre(el);if(c.x>0&&c.y>0)return c;}}catch{}
+  const top=p.y!==undefined?p.y:p.bottom;
+  for(const dy of [-30,-40,-50,-60,-70,-80,-90,-100,-110,-120,8,14,20,26,32,38,44,50,56,60])for(let dx=-60;dx<=160;dx+=10){
+    const y=(dy<0?top:p.bottom)+dy;if(y<=0)continue;
+    try{const el=JSON.parse(idb('ui','describe-point',String(p.left+dx),String(y),'--json'));if(/^Paste$/.test(iosLabel(el)))return{x:p.left+dx,y};}catch{}
+  }
+  return null;
+}
 async function longPressAt(p,ms=1300){if(android)adb('shell','input','swipe',String(p.x),String(p.y),String(p.x),String(p.y),String(ms));else idb('ui','tap',String(p.x),String(p.y),'--duration',String(ms/1000));await sleep(1600);}
 /* Tap a button by name; a clear error (not a crash) when it is not on the screen. */
 async function tapSel(sel){const p=await screenPoint(sel);if(!p)throw new Error(`the button ${sel} is not on the screen`);await tapAt(p);}
@@ -408,7 +418,10 @@ await check('PASTE','Press and hold the message box, tap the phone\'s Paste','th
     const geo=await js('(()=>{const b=document.querySelector("#messageBox").getBoundingClientRect();const v=window.visualViewport||{height:innerHeight,offsetTop:0};return JSON.stringify({boxTop:Math.round(b.top-v.offsetTop),boxBottom:Math.round(b.bottom-v.offsetTop),visibleHeight:Math.round(v.height),pageHeight:innerHeight,focused:document.activeElement?.id||""})})()').then(JSON.parse).catch(()=>({}));
     const covered=geo.boxBottom>geo.visibleHeight;
     const bp3=await screenPoint('#messageBox');await longPressAt(bp3,1000);await shot('paste-menu');
-    const p=iosFindPasteNear(bp3);menu=(covered?`THE KEYBOARD COVERS THE MESSAGE BOX (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `:`box visible above the keyboard (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `)+(p?'Paste offered':'NO Paste found by the touch layer');if(p){await tapAt(p);await sleep(1500);}
+    const p=iosFindPasteNear(bp3);menu=(covered?`THE KEYBOARD COVERS THE MESSAGE BOX (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `:`box visible above the keyboard (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `)+(p?'Paste offered':'NO Paste found by the touch layer');
+    if(p){await tapAt(p);await sleep(1500);
+      /* iOS asks "Allow Paste?" for text copied in another app: answer like a person. */
+      try{const allow=iosFind(x=>/^Allow Paste$/.test(iosLabel(x)));if(allow){menu+='; iPhone asked "Allow Paste" - tapped Allow';await iosTap(allow);await sleep(1500);}}catch{}}
   }
   const s=await shot('after-paste');
   const value=await js('document.querySelector("#messageBox")?.value||""');
