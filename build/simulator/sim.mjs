@@ -47,9 +47,15 @@ async function js1(expression) {
   return r.result ? r.result.value : undefined;
 }
 /* The page can be replaced under us (sign-in reloads it): reconnect and try again once. */
+/* 24 Dec (fortified): after a restart on the Xcode 27 Mac one reconnect was not always enough (iPad restart round 1:
+ * "the app did not answer"). Up to 4 tries, reconnecting each time, a few seconds apart. */
 export async function js(expression) {
-  try { return await js1(expression); }
-  catch (e) { if (!/did not answer|connection/.test(e.message)) throw e; disconnect(); await sleep(2000); return js1(expression); }
+  let last;
+  for (let i = 0; i < 4; i++) {
+    try { return await js1(expression); }
+    catch (e) { last = e; if (!/did not answer|connection|could not reach/.test(e.message)) throw e; disconnect(); await sleep(2000 + i * 2000); }
+  }
+  throw last;
 }
 export const appText = () => js("document.body.innerText");
 export async function waitApp(re, ms = 30000) {

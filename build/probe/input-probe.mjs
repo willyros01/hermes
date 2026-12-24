@@ -225,7 +225,9 @@ if(process.env.PROBE_DEVICE==='ipad'){
     const hp=await screenPoint('#helpHold');await longPressAt(hp,3000);
     end=Date.now()+12000;while(Date.now()<end){try{const a=iosFind(x=>/^(Allow While Using App|Allow Once|Allow)$/.test(iosLabel(x)));if(a){await iosTap(a);break;}}catch{}await sleep(1000);}
     await until(()=>present('#helpOk'),'HELP is sent',40000).catch(()=>{});
-    await sleep(8000);
+    /* The HELP message must reach the group within 15 s of "HELP is sent" (owner: never held back). */
+    {const {getDocs:gd}=await import('firebase/firestore');const endM=Date.now()+15000;while(Date.now()<endM){const n=await admin(async db=>{let k=0;for(const g of (await gd(collection(db,'groups'))).docs.filter(g=>g.data().ownerUid===aliceUid&&String(g.data().name||'').startsWith('HELP')))k+=(await gd(collection(db,'groups',g.id,'messages'))).size;return k;}).catch(()=>0);if(n>0)break;await sleep(1000);}}
+    await sleep(3000);
     const t=await js('document.querySelector(".help-shell")?.innerText||""').catch(()=>'');
     const all=await js('JSON.stringify(document.body.innerText.slice(0,3000))').then(JSON.parse).catch(()=>'');
     const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
