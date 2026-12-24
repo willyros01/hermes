@@ -118,3 +118,6 @@ help-platform-adapter.js
 message-link-policy.js
 help-owner.js
 help.css
+presence-owner.js
+people-marks.css
+link-preview-platform-adapter.js
