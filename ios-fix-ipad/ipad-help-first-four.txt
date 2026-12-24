@@ -1,0 +1,25 @@
+{
+ "chosen": [
+  "Simulator Carol",
+  "Simulator Dave",
+  "Simulator Erin",
+  "Simulator Owner"
+ ],
+ "saved": "Saved.",
+ "screen": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nNo messages yet.\n\nSend\nI'm OK now",
+ "page": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nNo messages yet.\n\nSend\nI'm OK now",
+ "popups": [],
+ "warnings": [],
+ "trace": "[\"20:55:45 reach saved false\",\"20:55:45 HELP contact of 1\",\"20:55:46 settings card contacts=1\",\"20:55:46 settings card contacts=1\",\"20:55:46 settings card contacts=1\",\"20:55:59 settings snapshot exists=true cache=false pending=true contacts=4\",\"20:55:59 settings applied (this phone's save) contacts=4\",\"20:55:59 saved contacts=4\",\"20:56:00 settings snapshot exists=true cache=false pending=false contacts=4\",\"20:56:09 contact chat ready j8zbzO\",\"20:56:11 contact chat ready opU6sT\",\"20:56:12 contact chat ready f1O7sj\",\"20:56:19 contact chat ready Z7zSRP\",\"20:56:19 settings card contacts=4 (Saved.)\"]",
+ "server": {
+  "alerts": 1,
+  "groups": 1,
+  "groupMsgs": 0,
+  "chats": [
+   1,
+   1,
+   1,
+   1
+  ]
+ }
+}
