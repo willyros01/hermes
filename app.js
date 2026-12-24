@@ -946,11 +946,13 @@ function beginCloudGroupSubscription(){
 }
 /* Profile pictures and the "online" mark (owner, 4 and 23 Dec). Both come from the same live profile documents
  * the display names already use (no extra listeners). The screen is redrawn only when what it shows changes. */
+let featuresQueue=Promise.resolve();
+function loadFidunioFeaturesSerial(uid){const run=()=>loadFidunioFeatures(uid,()=>firebaseUser?.uid===uid);featuresQueue=featuresQueue.then(run,run);return featuresQueue;}
 async function loadFidunioFeatures(uid,still=()=>true){
   const next=await readFidunioFeatures();
   if(!still())return;
   fidunioFeatures=next;
-  if(next.presence)await presenceOwner.start(uid);
+  if(next.presence)await presenceOwner.start(uid);else if(presenceOwner.enabled)await presenceOwner.stop();
   presenceShownKey="";refreshPeerMarks();
 }
 function peerProfileFor(c){return c&&c.type!=="group"&&!c.cloudGroup&&c.peerUid?peerProfiles[String(c.peerUid)]||null:null;}
@@ -1551,7 +1553,7 @@ async function handleSignedIn(user,generation){
   if(!still())return;
   await startupStep("publish E2EE key",()=>publishMyE2EEKey());
   if(!still())return;
-  await startupStep("features",()=>loadFidunioFeatures(user.uid,still));
+  await startupStep("features",()=>loadFidunioFeaturesSerial(user.uid));
 }
 async function handleSignedOut(){
   helpOwner.stop();
@@ -2879,6 +2881,8 @@ window.addEventListener("offline",()=>{
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"){recoverForegroundCloudSession();void resumePendingLargeAttachmentSend();}
+  /* The features switch is read again whenever FIDUNIO comes back (one small read), so a change needs no restart. */
+  if(document.visibilityState==="visible"&&firebaseUser?.uid)void loadFidunioFeaturesSerial(firebaseUser.uid);
   void presenceOwner.visibilityChanged();
 });
 const attachmentNetworkConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
