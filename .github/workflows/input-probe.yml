@@ -30,7 +30,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: fidunio-input-probe-${{ inputs.mac || 'push' }}
+  group: fidunio-input-probe-${{ inputs.mac || 'push' }}-${{ inputs.platforms || 'all' }}
   cancel-in-progress: true
 
 jobs:
