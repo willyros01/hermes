@@ -471,10 +471,16 @@ await check('PASTE','Press and hold the message box, tap the phone\'s Paste','th
     await hideKeyboard();const bp2=await screenPoint('#messageBox');await tapAt(bp2);await sleep(1500);
     /* 24 Dec: record where the message box is once the keyboard is up. If the keyboard covers it, a person cannot
      * press and hold it either: that is an app fault, reported in plain words. */
-    const geo=await js('(()=>{const b=document.querySelector("#messageBox").getBoundingClientRect();const v=window.visualViewport||{height:innerHeight,offsetTop:0};return JSON.stringify({boxTop:Math.round(b.top-v.offsetTop),boxBottom:Math.round(b.bottom-v.offsetTop),visibleHeight:Math.round(v.height),pageHeight:innerHeight,focused:document.activeElement?.id||""})})()').then(JSON.parse).catch(()=>({}));
+    const geo=await js('(()=>{const b=document.querySelector("#messageBox").getBoundingClientRect();const v=window.visualViewport||{height:innerHeight,offsetTop:0};return JSON.stringify({rawTop:Math.round(b.top),rawBottom:Math.round(b.bottom),left:Math.round(b.left),width:Math.round(b.width),offsetTop:Math.round(v.offsetTop),scrollY:Math.round(scrollY),boxTop:Math.round(b.top-v.offsetTop),boxBottom:Math.round(b.bottom-v.offsetTop),visibleHeight:Math.round(v.height),pageHeight:innerHeight,focused:document.activeElement?.id||""})})()').then(JSON.parse).catch(()=>({}));
     const covered=geo.boxBottom>geo.visibleHeight;
-    const bp3=await screenPoint('#messageBox');await longPressAt(bp3,1000);await shot('paste-menu');
-    const p=iosFindPasteNear(bp3);menu=(covered?`THE KEYBOARD COVERS THE MESSAGE BOX (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `:`box visible above the keyboard (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `)+(p?'Paste offered':'NO Paste found by the touch layer');
+    const kbShot=await shot('paste-keyboard-up');
+    fs.writeFileSync(path.join(out,'paste-geometry.json'),JSON.stringify(geo,null,1));
+    /* 24 Dec: where is the box really on screen with the keyboard up? Two readings of the page's numbers give two
+     * points; press and hold at each (no scrolling first) and record which one brings up Paste. */
+    const cands=[{name:'page numbers minus the scroll',x:geo.left+geo.width/2,y:(geo.boxTop+geo.boxBottom)/2,left:geo.left,bottom:geo.boxBottom},{name:'page numbers as they are',x:geo.left+geo.width/2,y:(geo.rawTop+geo.rawBottom)/2,left:geo.left,bottom:geo.rawBottom}];
+    let p=null,bp3=cands[0],tried=[];
+    for(const c of cands){if(!(c.y>0))continue;bp3=c;await longPressAt(c,1000);await shot('paste-menu-'+(tried.length+1));p=iosFindPasteNear(c);tried.push(`${c.name} (y ${Math.round(c.y)}): ${p?'Paste offered':'no Paste'}`);if(p)break;try{idb('ui','tap',String(Math.round(c.x)),String(Math.round(c.y)));}catch{}await sleep(800);}
+    menu=`tries: ${tried.join(' | ')}; `;menu=(covered?`THE KEYBOARD COVERS THE MESSAGE BOX (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `:`box visible above the keyboard (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `)+(p?'Paste offered':'NO Paste found by the touch layer')+'; '+menu+`numbers: ${JSON.stringify(geo)}`;
     if(p){await tapAt(p);await sleep(1500);
       /* iOS asks "Allow Paste?" for text copied in another app: answer like a person. */
       try{const allow=iosFind(x=>/^Allow Paste$/.test(iosLabel(x)));if(allow){menu+='; iPhone asked "Allow Paste" - tapped Allow';await iosTap(allow);await sleep(1500);}}catch{}}
