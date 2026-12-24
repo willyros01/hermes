@@ -1,5 +1,7 @@
 ## 1.1.89 (owner 24 Dec) — built and simulator tested; owner steps
 
+**RELEASED 24 Dec 2026:** TestFlight 1.1.89 (103) VALID (run 51575630995; GitHub had no Mac free for ~1.5 h, re-run until it got one); signed APK run 51575635199 success, Cuberoot publication dispatched; web main published. Final simulator run 51564302209: Android 43/43, iPad 8/8, iPhone 31 (Paste and notification-tap checks: simulator limits, same as 1.1.88 since 2 Dec).
+
 - [x] Edit a sent message (switched on by edp.txt).
 - [x] Online indicator (switched on by edp.txt).
 - [x] Profile picture: Choose picture / Take a picture, fitted automatically.
