@@ -34,10 +34,9 @@ import {
   deleteCloudConversationForEveryone,
   setCloudMessageReaction,
   readFidunioFeatures,
-  writeMyPresence,
-  editCloudEncryptedDirectMessage
+  writeMyPresence
 } from "./firebase.js";
-import {editAccountGroupMessage} from "./e2ee-account-group-service.js";
+import {encodeEditMessage,parseEditMessage,projectEditedMessages,visibleEditText} from "./message-edit-policy.js";
 import {createPresenceOwner,presenceIsOnline} from "./presence-owner.js";
 import {
   LOCK_TIMEOUTS,
@@ -86,7 +85,7 @@ import {isNativeIOSRuntime} from "./platform-runtime.js";
 import {installBackGesture} from "./back-platform-adapter.js";
 import {subscribePlatformBackgroundMessages} from "./background-platform-adapter.js";
 /* Features from the database and the "online" mark (owner, 23 Dec) — declared before anything can draw. */
-const FEATURES_OFF=Object.freeze({messageEdit:false,presence:false,editWindowMinutes:0});
+const FEATURES_OFF=Object.freeze({messageEdit:true,presence:false,editWindowMinutes:0});
 let fidunioFeatures={...FEATURES_OFF};
 let peerProfiles={};
 let presenceShownKey="";
@@ -198,6 +197,7 @@ function parseAttachmentDescriptor(text){
   try{const descriptor=JSON.parse(text);return descriptor?.fidunioAttachment===1?descriptor:null;}catch{return null;}
 }
 function messagePreview(text){
+  if(parseEditMessage(text))return visibleEditText(text);
   const helpCard=parseHelpCard(text);
   if(helpCard)return helpPreview(helpCard);
   const reply=parseGroupReplyDescriptor(text);
@@ -1530,7 +1530,7 @@ function helpCardsForAlert(senderUid,alertId,helperUids=[]){
 const helpOwner=createHelpOwner({app,render,navigate:route=>{state.route=route;render();},shellTop,isUnlocked:()=>state.unlocked,
   notify:{status:()=>firebaseUser?.uid?thisDeviceNotificationState(firebaseUser.uid):Promise.resolve(null),
     turnOn:()=>firebaseUser?.uid?turnOnThisDeviceNotifications(firebaseUser.uid):Promise.resolve(false),openSettings:openNotificationSettings},
-  chat:{sendDirect:sendHelpText,sendGroup:sendHelpGroupText,ensureGroup:ensureHelpGroup,findGroup:findHelpGroup,watch:watchHelpConversation,messages:id=>state.messages[String(id)]||[],retry:()=>flushQueuedAfterAuthoritativeReconcile({notifyUser:false})}});
+  chat:{sendDirect:sendHelpText,sendGroup:sendHelpGroupText,ensureGroup:ensureHelpGroup,findGroup:findHelpGroup,watch:watchHelpConversation,messages:id=>projectEditedMessages(state.messages[String(id)]||[]),retry:()=>flushQueuedAfterAuthoritativeReconcile({notifyUser:false})}});
 /*
  * Start-up serialization (owner guideline, 25 Nov 2026): every sign-in / sign-out report from Firebase is
  * handled in ONE place, one report at a time, and each step is started once and waited for before the next.
@@ -2317,7 +2317,8 @@ function messageDisplayTime(m){
 }
 function renderConversationMessages(msgs,c){
   let priorDay="";
-  return msgs.map(m=>{
+  /* Edit message (1.1.90): each original shows its latest edit; edit messages that found their original are hidden. */
+  return projectEditedMessages(msgs).map(m=>{
     const day=m?.system?"":messageDayKey(m?.createdAt);
     const separator=day&&day!==priorDay?`<div class="chat-date-separator"><span>${esc(messageDayLabel(m.createdAt))}</span></div>`:"";
     if(day)priorDay=day;
@@ -2372,36 +2373,43 @@ function linkPreviewFor(text){
   }
   return known&&known!=="pending"&&!known.failedAt?linkPreviewMarkup(known):"";
 }
-/* Edit own message (owner, 23 Dec 2026). Only plain text that this account sent and the server has; not a photo or
- * file, a HELP card, a group reply or a disappearing message. Switched on from the database (system/features). */
+/* Edit own message (1.1.90, owner 24 Dec): the edit goes out as a NEW encrypted message naming the original
+ * (message-edit-policy.js), so every FIDUNIO version shows it: 1.1.90+ in place with "Edited", older versions as
+ * a readable "✏️ Edited: …" message. No database rule change. Only plain text this account sent and the server
+ * has; not a photo or file, a HELP card, a group reply or a disappearing message. On unless the database's
+ * features switch says messageEdit: false. */
+/* The text the person sees for a message (its latest edit, if any). */
+function displayedMessageText(c,m){const shown=projectEditedMessages(state.messages[c?.id]||state.messages[String(c?.id)]||[]).find(x=>String(x.id)===String(m?.id));return String(shown?.text??m?.text??"");}
 function messageEditable(c,m){
-  if(!fidunioFeatures.messageEdit||!m||!m.mine||m.system||!c||!(c.cloud||c.cloudGroup))return false;
+  if(fidunioFeatures.messageEdit===false||!m||!m.mine||m.system||!c||!(c.cloud||c.cloudGroup))return false;
   if(!["sent","delivered","read"].includes(m.state)||m.authoritativeSource===false||Number(m.disappearAfterSeconds)>0)return false;
   if(directConversationBlockedByMe(c))return false;
-  const text=String(m.text||"");if(!text||text.startsWith("[Encrypted")||text.startsWith("[Warning:"))return false;
-  if(parseHelpCard(text)||parseAttachmentDescriptor(text)||parseGroupReplyDescriptor(text))return false;
+  const text=String(m.originalText||m.text||"");if(!text||text.startsWith("[Encrypted")||text.startsWith("[Warning:"))return false;
+  if(parseEditMessage(text)||parseHelpCard(text)||parseAttachmentDescriptor(text)||parseGroupReplyDescriptor(text))return false;
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(m.id||"")))return false;
   const minutes=Number(fidunioFeatures.editWindowMinutes)||0;
   const at=m.createdAt instanceof Date?m.createdAt.getTime():Date.parse(m.createdAt||"")||0;
   if(minutes>0&&at&&Date.now()-at>minutes*60000)return false;
   return true;
 }
-/* One edit at a time (serialized). It counts as saved only when the server has the new encrypted text. */
+/* One edit at a time (serialized). Like any message: written to the Outbox (survives a restart) and then sent;
+ * until the server has it, the edit shows as its own message with Sending / Not sent. */
 let messageEditQueue=Promise.resolve();
 function editMessageForApp(c,m,text){
   const run=async()=>{
     assertMessageSafety(text);
     if(!firebaseUser)throw new Error("Sign in first.");
-    if(c.cloudGroup)await editAccountGroupMessage({groupId:String(c.id),messageId:String(m.id),text});
-    else{
-      const envelope=await prepareAccountDirectMessage({uid:firebaseUser.uid,peerUid:c.peerUid,conversationId:String(c.id),messageId:String(m.id),text});
-      await editCloudEncryptedDirectMessage({conversationId:String(c.id),messageId:String(m.id),envelope});
-    }
-    const row=(state.messages[String(c.id)]||state.messages[c.id]||[]).find(x=>String(x.id)===String(m.id));
-    if(row){row.text=text;row.editedAtMs=row.editedAtMs||Date.now();}
-    const last=(state.messages[c.id]||[]).at(-1);if(last&&String(last.id)===String(m.id)){c.preview=messagePreview(text);}
-    await cacheCloudHistory(c.id,state.messages[c.id]||[]).catch(()=>{});
+    const editText=encodeEditMessage(String(m.id),text);
+    if(c.cloudGroup){await sendHelpGroupText(c.id,editText);return;}
+    const conversationId=String(c.id);
+    const row={id:crypto.randomUUID(),mine:true,text:editText,time:nowTime(),createdAt:new Date(),state:state.online?"sending":"queued",cloud:true};
+    if(!state.messages[conversationId])state.messages[conversationId]=[];
+    state.messages[conversationId].push(row);
+    c.preview=messagePreview(editText);c.time=row.time;
+    await queueOutboxMessage(conversationId,row);
     await persistState();
     render({background:true});
+    if(state.online)await flushQueuedAfterAuthoritativeReconcile();
   };
   const job=messageEditQueue.then(run,run);messageEditQueue=job.catch(()=>{});return job;
 }
@@ -3162,7 +3170,7 @@ function renderModal(){
       ?applyMessageReactionIntent(message?.reactions,reactionPreview.uid,reactionPreview.reaction,reactionPreview.intent)
       :message?.reactions;
     const myReaction=firebaseUser?.uid&&pickerReactions?.[firebaseUser.uid]||"";
-    const copyText=messageCopyText(message);
+    const copyText=messageCopyText({...message,text:visibleEditText(displayedMessageText(conversation,message))});
     const canEdit=messageEditable(conversation,message);
     const reactionButtons=canReact?MESSAGE_REACTION_CHOICES.map(reaction=>`<button class="message-reaction-btn ${myReaction===reaction?"selected":""}" type="button" data-reaction="${reaction}" aria-label="React ${reaction}" aria-pressed="${myReaction===reaction?"true":"false"}">${reaction}</button>`).join(""):"";
     host.innerHTML=`
@@ -3226,13 +3234,14 @@ function renderModal(){
         <div class="modal-actions"><button class="modal-confirm" id="editMessageSave">Save</button><button class="modal-cancel" id="modalCancel">Cancel</button></div>
       </div>`;
       const box=host.querySelector("#editMessageBox"),msg=host.querySelector("#editMessageMsg"),save=host.querySelector("#editMessageSave");
-      box.value=String(message.text||"");setTimeout(()=>{try{box.focus();box.setSelectionRange(box.value.length,box.value.length);}catch{}},50);
+      const shownText=displayedMessageText(conversation,message);
+      box.value=shownText;setTimeout(()=>{try{box.focus();box.setSelectionRange(box.value.length,box.value.length);}catch{}},50);
       const close=()=>{if(state.modal===modal){state.modal=null;host.remove();render();}};
       host.querySelector("#modalCancel").onclick=close;
       save.onclick=async()=>{
         const next=box.value.trim();
         if(!next){msg.textContent="The message cannot be empty. To remove it, use Delete.";return;}
-        if(next===String(message.text||"").trim()){close();return;}
+        if(next===shownText.trim()){close();return;}
         save.disabled=true;save.textContent="Saving…";msg.textContent="";
         try{await editMessageForApp(conversation,message,next);close();}
         catch(err){save.disabled=false;save.textContent="Save";msg.textContent="Not saved. "+(err?.message||"Check the connection and try again.");}

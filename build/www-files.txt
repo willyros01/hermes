@@ -119,3 +119,4 @@ help.css
 presence-owner.js
 people-marks.css
 link-preview-platform-adapter.js
+message-edit-policy.js
