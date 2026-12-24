@@ -760,17 +760,28 @@ if(label==='fix'){
      * appeared on screen" while it was showing). So: with the Settings app in front (no FIDUNIO icon or link anywhere),
      * tap where iOS shows a banner, 1.5 s after it is sent. If FIDUNIO then comes to the front, the tap can only have been
      * on FIDUNIO's notification; if not, the check fails and says so. */
-    await sleep(1500);
     const front=()=>{try{return JSON.stringify(iosElements().slice(0,3).map(e=>iosLabel(e))).slice(0,120);}catch{return'?';}};
+    const appInFront=()=>{try{return iosLabel(iosElements().find(e=>e.type==='Application')||{});}catch{return'';}};
     const before=front();
     const sz=iosElements().find(e=>e.type==='Application')?.frame||{width:402};
     const x=Math.round((sz.width||402)/2);
-    idb('ui','tap',String(x),'95');
-    const how=`tapped where the banner shows (${x},95) with the Settings app in front; in front before: ${before}`;
+    /* 24 Dec (owner GO): since 2 Dec ONE tap at a fixed moment (1.5 s) and height (95) kept missing the banner.
+     * Now, like a person who waits for the banner: picture of the screen, then a tap on the banner's height band
+     * (70, 95, 120 points) at 1.5, 2.5, 3.5 and 5 s, stopping as soon as FIDUNIO is in front. The proof stays the same:
+     * the Settings app was in front (no FIDUNIO icon anywhere), so only FIDUNIO's notification can bring FIDUNIO up. */
+    const tries=[[1500,95],[2500,70],[3500,120],[5000,95]];const t0=Date.now();const tapped=[];let inFront='';
+    for(const [at,y] of tries){
+      const wait=at-(Date.now()-t0);if(wait>0)await sleep(wait);
+      if(pushN<=2){try{d.shot(path.join(out,`banner-${pushN}-${at}ms.png`));}catch{}}
+      idb('ui','tap',String(x),String(y));tapped.push(`${(at/1000)} s at height ${y}`);
+      await sleep(1200);inFront=appInFront();
+      if(/FIDUNIO/i.test(inFront))break;
+    }
+    const how=`tapped where the banner shows (${tapped.join(', ')}) with the Settings app in front; in front before: ${before}`;
     log('NOTIFICATION TAP: '+how);
-    await sleep(5000);
+    await sleep(3800);
     /* Proof the tap was on FIDUNIO's notification: FIDUNIO (not Settings) is now the app in front. */
-    const inFront=(()=>{try{return iosLabel(iosElements().find(e=>e.type==='Application')||{});}catch{return'';}})();
+    inFront=appInFront();
     log('APP IN FRONT AFTER THE TAP: '+inFront);
     if(!/FIDUNIO/i.test(inFront)){d.launch(APP);await sleep(5000);await unlockIfLocked().catch(()=>{});throw new Error('the notification tap did not bring FIDUNIO to the front (in front: '+(inFront||'?')+') — '+how);}
     if(!(await appAnswers(15000))){d.launch(APP);await sleep(5000);await unlockIfLocked().catch(()=>{});throw new Error('FIDUNIO did not come to the front after tapping the notification — '+how);}
