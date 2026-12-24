@@ -304,7 +304,13 @@ if(label==='fix'){
   await check('FEATURES-OFF','Remove the features switch from the database (as before the owner runs the script); restart FIDUNIO; Bob tries to mark himself online; Alice sends "Off test 303" and presses and holds it','no green dot and no "Online"; Bob\'s online write is refused by the database; Alice\'s phone writes no online mark; Edit is still offered (it needs no switch); no error messages',async()=>{
     await admin89(db=>fs89.deleteDoc(fs89.doc(db,'system','features')));
     const mineBefore=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
-    if(android)adb('shell','am','force-stop',APP);else d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);await unlockIfLocked();
+    if(android)adb('shell','am','force-stop',APP);else d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);
+    /* After a full restart FIDUNIO may ask for the password and PIN ("Resynchronize secure messaging") or the PIN only. */
+    await until(async()=>await present('#sessionPinHost')||await present('#localUnlockPin')||await present('.pin-code-slot')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
+    if(await present('#sessionPassword'))await d.fill('#sessionPassword',fixture.alice.password);
+    const pinHost=(await present('#sessionPinHost'))?'#sessionPinHost':(await present('#localUnlockPin'))?'#localUnlockPin':'';
+    if(pinHost){for(let i=0;i<6;i++)await d.fill(`${pinHost} .pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);await sleep(4000);if(await present('#sessionUnlockBtn')&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn')))await d.press('#sessionUnlockBtn').catch(()=>{});}
+    else await unlockIfLocked();
     await until(async()=>await present('#newBtn')||await present('#tabletNewBtn')||await present('#messageBox'),'FIDUNIO open',60000).catch(()=>{});
     await js('(()=>{window.__probeErrors=[];window.__probePopups=[];window.alert=m=>window.__probePopups.push(String(m));const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__probeErrors.push(k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,200));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
     let bobRefused=false;try{await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});}catch{bobRefused=true;}
