@@ -396,8 +396,13 @@ await check('PASTE','Press and hold the message box, tap the phone\'s Paste','th
     menu='phone Paste (keyboard shortcut) used';adb('shell','input','keyevent','279');await sleep(1500);
   }else{
     execFileSync('xcrun',['simctl','pbcopy',UDID],{input:'Paste test 2286'});copied='simulator clipboard set';
-    await hideKeyboard();const bp2=await screenPoint('#messageBox');await tapAt(bp2);await sleep(800);const bp3=await screenPoint('#messageBox');await longPressAt(bp3,1000);await shot('paste-menu');
-    const p=iosFindPasteNear(bp3);menu=p?'Paste offered':'NO Paste found by the touch layer';if(p){await tapAt(p);await sleep(1500);}
+    await hideKeyboard();const bp2=await screenPoint('#messageBox');await tapAt(bp2);await sleep(1500);
+    /* 24 Dec: record where the message box is once the keyboard is up. If the keyboard covers it, a person cannot
+     * press and hold it either: that is an app fault, reported in plain words. */
+    const geo=await js('(()=>{const b=document.querySelector("#messageBox").getBoundingClientRect();const v=window.visualViewport||{height:innerHeight,offsetTop:0};return JSON.stringify({boxTop:Math.round(b.top-v.offsetTop),boxBottom:Math.round(b.bottom-v.offsetTop),visibleHeight:Math.round(v.height),pageHeight:innerHeight,focused:document.activeElement?.id||""})})()').then(JSON.parse).catch(()=>({}));
+    const covered=geo.boxBottom>geo.visibleHeight;
+    const bp3=await screenPoint('#messageBox');await longPressAt(bp3,1000);await shot('paste-menu');
+    const p=iosFindPasteNear(bp3);menu=(covered?`THE KEYBOARD COVERS THE MESSAGE BOX (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `:`box visible above the keyboard (box bottom ${geo.boxBottom}, visible height ${geo.visibleHeight}); `)+(p?'Paste offered':'NO Paste found by the touch layer');if(p){await tapAt(p);await sleep(1500);}
   }
   const s=await shot('after-paste');
   const value=await js('document.querySelector("#messageBox")?.value||""');
