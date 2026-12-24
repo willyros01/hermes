@@ -48,3 +48,8 @@ assert.match(owner,/keepTryingContacts\(unreached,generation\)/,"unreached conta
 assert.match(owner,/not reached yet\. FIDUNIO keeps trying\./,"Settings says plainly who was not reached");
 assert.ok(!/"Not saved: "\+\(err/.test(owner),"Settings never shows the database's own error text");
 assert.ok(!/st\.lastError=e\?\.message/.test(owner),"the HELP screen never shows the database's own error text");
+/* 24 Dec: HELP never waits more than 3 s for the location; the location follows in a note card. */
+assert.match(owner,/Promise\.race\(\[locating,new Promise\(r=>setTimeout\(\(\)=>r\(undefined\),3000\)\)\]\)/,"HELP waits at most 3 s for the location");
+assert.match(owner,/kind:"note",note:"My location",location:loc/,"the location follows as soon as the phone has it");
+const n=parseHelpCard(encodeHelpCard({alertId:"a",kind:"note",note:"My location",location:{lat:1,lng:2,acc:3}}));
+assert.equal(n.note,"My location");assert.deepEqual(helpCardLines(n),["My location"]);assert.match(renderHelpCardBubble(n),/Open in Maps/);

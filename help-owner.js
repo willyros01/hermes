@@ -27,7 +27,8 @@ export const HELP_GROUP_PREFIX="HELP — ";
 const CARD_KINDS=["alert","note","cancel","safe","contact","coming"];
 export function encodeHelpCard(card){
   return JSON.stringify({fidunioHelp:1,alertId:String(card.alertId),kind:String(card.kind),
-    ...(card.location?{location:{lat:Number(card.location.lat),lng:Number(card.location.lng),acc:Math.round(Number(card.location.acc)||0)}}:{})});
+    ...(card.location?{location:{lat:Number(card.location.lat),lng:Number(card.location.lng),acc:Math.round(Number(card.location.acc)||0)}}:{}),
+    ...(card.kind==="note"&&card.note?{note:String(card.note).slice(0,200)}:{})});
 }
 export function parseHelpCard(text){
   if(typeof text!=="string"||!text.startsWith('{"fidunioHelp":1'))return null;
@@ -161,8 +162,15 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
     try{await s.setDoc(ref,{senderUid:st.uid,helperUids:helpers.slice(),state:"open",test:false,acks:{},createdAt:s.serverTimestamp()});}
     catch(e){st.sending=false;st.lastError="HELP did not go out. Check the connection and hold again.";render();return;}
     st.sending=false;render();
-    const location=await currentLocation();
-    await queueSend(()=>sendToChat(helpers,encodeHelpCard({alertId:ref.id,kind:"alert",location})));void queueSend(deliverPending);
+    /* 24 Dec (Jax, simulator iPad): the HELP message waited for the location, and the phone's "Allow location?"
+     * question stops that wait's clock, so the HELP message was held back (30 s on Jax's iPad, never in the test).
+     * HELP never waits more than 3 s for the location: it goes out with the location if it is ready, otherwise at
+     * once without it, and the location follows as soon as the phone has it. */
+    const locating=currentLocation();
+    const location=await Promise.race([locating,new Promise(r=>setTimeout(()=>r(undefined),3000))]);
+    trace("HELP message: location "+(location?"included":location===null?"not available":"follows later"));
+    await queueSend(()=>sendToChat(helpers,encodeHelpCard({alertId:ref.id,kind:"alert",location:location||null})));void queueSend(deliverPending);
+    if(location===undefined)void locating.then(loc=>{if(!loc)return;trace("HELP location sent after");return queueSend(()=>sendToChat(helpers,encodeHelpCard({alertId:ref.id,kind:"note",note:"My location",location:loc})));}).catch(()=>{});
     render({background:true});
   }
   async function imOk(){
