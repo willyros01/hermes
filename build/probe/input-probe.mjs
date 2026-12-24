@@ -85,7 +85,7 @@ const env89=await initEnv89({projectId:fixture.project,firestore:{host:'127.0.0.
 const admin89=async fn=>{let v;await env89.withSecurityRulesDisabled(async c=>{v=await fn(c.firestore());});return v;};
 const bob89=fixture.peers.find(p=>p.label==='Bob').uid;
 const bobDb89=env89.authenticatedContext(bob89).firestore();
-if(label==='fix')await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{messageEdit:true,presence:true,editWindowMinutes:0}));
+if(label==='fix')await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true}));
 await d.press('#redeemBtn');
 try{await until(async()=>await present('#newBtn')||await present('#tabletNewBtn'),'Messages screen',150000);}catch(e){await shot('join-stuck');log('screen: '+String(await d.appText().catch(x=>x.message)).replace(/\s+/g,' ').slice(0,500));throw e;}
 log('signed in');
@@ -257,7 +257,7 @@ if(label==='fix'){
     return{ok:seen,observed:(seen?`preview shown: "${t.slice(0,80)}"`:`no preview card (${t||'none'})`)+`; page reads: ${trace}`,shots:[s]};
   });
 
-  await check('EDIT','Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save','the message now reads "Edited 202" with the word "Edited"; the server has the new encrypted text (still encrypted, no plain text)',async()=>{
+  await check('EDIT','Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save','the message now reads "Edited 202" with the word "Edited" (no extra bubble); the server has ONE new encrypted message (the edit, readable by older versions) and the original untouched; no plain text on the server',async()=>{
     await openChat();await sendText('Edit me 101');await hideKeyboard();await sleep(1500);
     const before=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
     for(let i=0;i<2&&!(await present('#pendingMessageTitle'));i++){const p=await screenPoint('Edit me 101');if(!p)throw new Error('message not on screen');await longPressAt(p);}
@@ -273,10 +273,13 @@ if(label==='fix'){
     await until(async()=>/Edited 202/.test(await js('document.querySelector("#chatArea")?.innerText||""')),'edited text',20000).catch(()=>{});
     const chat=await js('document.querySelector("#chatArea")?.innerText||""');const s=await shot('edit-done');
     const after=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
-    const edited=after.find(a=>a.editedAt&&before.some(b=>b.id===a.id&&b.ciphertext!==a.ciphertext));
+    const added=after.filter(a=>!before.some(b=>b.id===a.id));
+    const changed=after.filter(a=>before.some(b=>b.id===a.id&&b.ciphertext!==a.ciphertext));
     const plain=JSON.stringify(after).includes('Edited 202');
-    const ok=prefilled==='Edit me 101'&&/Edited 202/.test(chat)&&!/Edit me 101/.test(chat)&&/Edited/.test(chat)&&!!edited&&!plain;
-    return{ok:ok&&saveVisible,observed:`Save button visible above the keyboard: ${saveVisible}; message under the box: "${editMsg}"; box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; server: ${edited?'new encrypted text + edit time':'NOT changed'}; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
+    const extraBubble=/✏️/.test(chat);
+    const edited=added.length===1&&added[0].e2ee===3&&!changed.length;
+    const ok=prefilled==='Edit me 101'&&/Edited 202/.test(chat)&&!/Edit me 101/.test(chat)&&/Edited/.test(chat)&&!extraBubble&&edited&&!plain;
+    return{ok:ok&&saveVisible,observed:`Save button visible above the keyboard: ${saveVisible}; message under the box: "${editMsg}"; box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; extra "✏️ Edited" bubble on screen: ${extraBubble?'YES':'no'}; server: ${added.length} new encrypted message(s), ${changed.length} changed; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
   });
 
   await check('ONLINE','Bob opens FIDUNIO (his phone writes "online"); a little later he leaves it (writes "away")','green dot on Bob and "Online" in the chat header while he is online; both gone when he leaves; Alice\'s own phone tells the server she is online',async()=>{
@@ -295,6 +298,29 @@ if(label==='fix'){
     await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'away',presenceAt:fs89.serverTimestamp()});
     await openChat();
     return{ok:on&&off&&dot&&mine==='online',observed:`header "Online" when Bob is online: ${on}; gone when he leaves: ${off}; green dot in the list: ${dot}; Alice's own mark on the server: ${mine}`,shots:[s1,s2,s3]};
+  });
+
+  /* Switched OFF (no features switch in the database, as before the owner's script): nothing new appears, nothing fails. */
+  await check('FEATURES-OFF','Remove the features switch from the database (as before the owner runs the script); restart FIDUNIO; Bob tries to mark himself online; Alice sends "Off test 303" and presses and holds it','no green dot and no "Online"; Bob\'s online write is refused by the database; Alice\'s phone writes no online mark; Edit is still offered (it needs no switch); no error messages',async()=>{
+    await admin89(db=>fs89.deleteDoc(fs89.doc(db,'system','features')));
+    const mineBefore=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
+    d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);await unlockIfLocked();
+    await until(async()=>await present('#newBtn')||await present('#tabletNewBtn')||await present('#messageBox'),'FIDUNIO open',60000).catch(()=>{});
+    await js('(()=>{window.__probeErrors=[];window.__probePopups=[];window.alert=m=>window.__probePopups.push(String(m));const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__probeErrors.push(k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,200));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
+    let bobRefused=false;try{await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});}catch{bobRefused=true;}
+    await openChat();await sleep(4000);
+    const header=await js('document.querySelector(".chat-header-title")?.innerText||""');
+    const dot=await present('.presence-dot');
+    await sendText('Off test 303');await hideKeyboard();await sleep(2000);
+    for(let i=0;i<2&&!(await present('#pendingMessageTitle'));i++){const p=await screenPoint('Off test 303');if(p)await longPressAt(p);}
+    const editOffered=await present('#modalEdit');const s=await shot('features-off');
+    await js('document.querySelector(".modal-backdrop #modalCancel")?.click();true');await sleep(800);
+    const mineAfter=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
+    const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
+    const errs=await js('JSON.stringify((window.__probeErrors||[]).filter(x=>/presence|features|denied|permission/i.test(x)))').then(JSON.parse).catch(()=>[]);
+    await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true}));
+    const ok=bobRefused&&!/Online/.test(header)&&!dot&&mineAfter===mineBefore&&editOffered&&!popups.length&&!errs.length;
+    return{ok,observed:`Bob's online write refused: ${bobRefused}; "Online" in header: ${/Online/.test(header)}; green dot: ${dot}; Alice wrote an online mark: ${mineAfter!==mineBefore}; Edit offered: ${editOffered}; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; related warnings: ${errs.length?JSON.stringify(errs):'none'}`,shots:[s]};
   });
 
   /* Owner list: "Settings page still moving when first opened, so an early tap can miss". Measure it. */
@@ -612,8 +638,17 @@ if(label==='fix'){
       }
       await until(()=>present('.help-helper'),'contacts list',5000);
       const k=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Bob/.test(l.textContent))+1');
-      await setBox(`.help-helpers label:nth-child(${k}) input`,want);await realTap('#helpSave');
-      await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);
+      await setBox(`.help-helpers label:nth-child(${k}) input`,want);
+      /* Evidence (24 Dec: once "Saved" never came): where Save is, what is under the finger, and what FIDUNIO did. */
+      const sp=await screenPoint('#helpSave');
+      const under=await js(`(()=>{const v=window.visualViewport||{offsetLeft:0,offsetTop:0};const e=document.elementFromPoint(${sp?sp.x:0}+v.offsetLeft,${sp?sp.y:0}+v.offsetTop);return e?(e.id||e.tagName)+" "+(e.textContent||"").trim().slice(0,20):"nothing"})()`);
+      await tapAt(sp);
+      const done=await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).then(()=>true,()=>false);
+      if(!done){
+        const st=await js('JSON.stringify({msg:document.querySelector("#helpSettingsMsg")?.textContent||"",disabled:!!document.querySelector("#helpSave")?.disabled,label:document.querySelector("#helpSave")?.textContent||"",listOpen:!!document.querySelector(".help-helper"),route:document.body.dataset.route})');
+        const tr=await js('JSON.stringify((globalThis.FIDUNIO_HELP_TRACE||[]).slice(-8))').catch(()=>'');
+        throw new Error(`"Saved" never came after tapping Save (under the finger: ${under}; FIDUNIO state: ${st}; HELP trace: ${tr})`);
+      }
       await sleep(3000);
       const line=await js('document.querySelector(".help-chosen")?.textContent||""');
       await toMessages();await sleep(1500);const bar=await present('#helpFab');
@@ -769,10 +804,10 @@ if(label==='fix'){
      * Now, like a person who waits for the banner: picture of the screen, then a tap on the banner's height band
      * (70, 95, 120 points) at 1.5, 2.5, 3.5 and 5 s, stopping as soon as FIDUNIO is in front. The proof stays the same:
      * the Settings app was in front (no FIDUNIO icon anywhere), so only FIDUNIO's notification can bring FIDUNIO up. */
-    const tries=[[1500,95],[2500,70],[3500,120],[5000,95]];const t0=Date.now();const tapped=[];let inFront='';
+    const tries=[[1500,95],[2500,70],[3500,120],[5000,95],[6500,95],[8000,70]];const t0=Date.now();const tapped=[];let inFront='';
     for(const [at,y] of tries){
       const wait=at-(Date.now()-t0);if(wait>0)await sleep(wait);
-      if(pushN<=2){try{d.shot(path.join(out,`banner-${pushN}-${at}ms.png`));}catch{}}
+      try{d.shot(path.join(out,`banner-${pushN}-${at}ms.png`));}catch{}
       idb('ui','tap',String(x),String(y));tapped.push(`${(at/1000)} s at height ${y}`);
       await sleep(1200);inFront=appInFront();
       if(/FIDUNIO/i.test(inFront))break;
