@@ -1,3 +1,15 @@
+## 1.1.89 (owner 24 Dec) — built and simulator tested; owner steps
+
+- [x] Edit a sent message (switched on by edp.txt).
+- [x] Online indicator (switched on by edp.txt).
+- [x] Profile picture: Choose picture / Take a picture, fitted automatically.
+- [x] Link previews (apps; web shows the plain link).
+- [ ] **Owner runs `edp.txt` in Cloud Shell** to switch on Edit message and the online mark. After it runs, Claude copies firestore.next.rules into firestore.rules (live = repo, needed by the next TestFlight build).
+- [ ] First HELP "database failure" with no earlier chat: NOT reproduced (simulator, 1 and 2 contacts). Owner: the exact words of the message, and which device, if it happens again.
+- [ ] iPhone Paste: the simulator cannot reach the iPhone Paste menu; owner checks on a real iPhone.
+- [x] iPad Settings slow / HELP bar missing after unlock: fixed in 1.1.84/1.1.85 (simulator: Settings filled in 1.7 s, HELP bar after every restart).
+- [x] Settings page moving when first opened: measured, does not move (0 points over 8 s).
+
 ## 2026-11-28 — Current status reconciliation (documentation only)
 
 Current source version is **1.1.88**. The historical NOT STARTED entries below for Copy/Select Text, keyboard-rich input, Android camera, Back, grace and tappable links were implemented in the 1.1.82 series; they are not authorization to build them again. Link previews and encrypted voice calls remain deferred. Physical keyboard/sticker and final cross-device acceptance must be recorded separately from implementation.
