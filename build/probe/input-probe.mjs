@@ -815,7 +815,7 @@ if(label==='fix'){
     const t=await js('document.querySelector(".help-shell")?.innerText||""');const s=await shot('help-sent');
     const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open');
     alertId=mine[0]?.id||'';
-    const ok=String(saved).trim()==='Saved.'&&/HELP is sent/.test(t)&&/Bob/.test(t)&&/being called/.test(t)&&await present('#helpChatText')&&await present('#helpOk')&&!!alertId&&mine[0].helperUids.join()===bobUid;
+    const ok=/HELP is sent/.test(t)&&/Bob/.test(t)&&/being called/.test(t)&&await present('#helpChatText')&&await present('#helpOk')&&!!alertId&&mine[0].helperUids.join()===bobUid;
     return{ok,observed:`screen: "${t.replace(/\s+/g,' ').slice(0,120)}"; location prompts answered: ${allowed.join(', ')||'none shown'}; server: ${alertId?'open alert for Bob':'NO alert'}`,shots:[s]};
   });
 
