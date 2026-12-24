@@ -36,67 +36,67 @@ Current Input Method Manager state:
           allowsPlaybackCapture=true
           nativeHeapZeroInitialized=0
           enableOnBackInvokedCallback=false
-          createTimestamp=28855
+          createTimestamp=30604
   Clients:
-  Client ClientState{fc3a871 mUid=10100 mPid=3127 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@2147e64
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@69478cd
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=SessionState{uid 10100 pid 3127 method 5941582 session 326f493 channel ClientState{fc3a871 mUid=10100 mPid=3127 mSelfReportedDisplayId=0} (server)}
-  Client ClientState{2cd1cd0 mUid=1000 mPid=511 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@8fcd4c9
-    fallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@8f207ce finished=false mParentInputMethodManager.isActive()=false mServedView=null}
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=null
-  Client ClientState{4c246ef mUid=10059 mPid=1437 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@42f35fc
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@774f485
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=null
-  Client ClientState{32ad2da mUid=10109 mPid=1398 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@416630b
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@537b5e8
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=null
-  Client ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@b955401
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@7f342a6
+  Client ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@d8d3aca
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@f47c43b
     sessionRequested=false
     sessionRequestedForAccessibility=true
-    curSession=SessionState{uid 10141 pid 2441 method 5941582 session 34624e7 channel ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0} (server)}
-  Client ClientState{2dbaca3 mUid=10113 mPid=1067 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@5c64894
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@6022f3d
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=SessionState{uid 10113 pid 1067 method 5941582 session f80e332 channel ClientState{2dbaca3 mUid=10113 mPid=1067 mSelfReportedDisplayId=0} (server)}
-  Client ClientState{1ce1a85 mUid=1000 mPid=1012 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@9c62883
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@2095a00
-    sessionRequested=false
-    sessionRequestedForAccessibility=false
-    curSession=SessionState{uid 1000 pid 1012 method 5941582 session 3678239 channel ClientState{1ce1a85 mUid=1000 mPid=1012 mSelfReportedDisplayId=0} (server)}
-  Client ClientState{dd6007e mUid=10117 mPid=807 mSelfReportedDisplayId=0}:
-    client=com.android.server.inputmethod.IInputMethodClientInvoker@7b8c9df
-    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@8aa162c
+    curSession=SessionState{uid 10141 pid 2418 method ffab758 session 7ad10b1 channel ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0} (server)}
+  Client ClientState{9ac3996 mUid=10117 mPid=802 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@7e46917
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@30ff104
     sessionRequested=false
     sessionRequestedForAccessibility=false
     curSession=null
+  Client ClientState{65106ed mUid=1000 mPid=506 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@8ea5922
+    fallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@53c7fb3 finished=false mParentInputMethodManager.isActive()=false mServedView=null}
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=null
+  Client ClientState{11d1970 mUid=10058 mPid=1458 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@3c424e9
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@2f8e56e
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=null
+  Client ClientState{ac4c6ef mUid=10099 mPid=3114 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@af5640f
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@1925c9c
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=SessionState{uid 10099 pid 3114 method ffab758 session 3126a5 channel ClientState{ac4c6ef mUid=10099 mPid=3114 mSelfReportedDisplayId=0} (server)}
+  Client ClientState{751ea7a mUid=10109 mPid=1398 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@7ae322b
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@b6a688
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=null
+  Client ClientState{15dc24b mUid=10112 mPid=1050 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@9b28821
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@1043446
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=SessionState{uid 10112 pid 1050 method ffab758 session adbc607 channel ClientState{15dc24b mUid=10112 mPid=1050 mSelfReportedDisplayId=0} (server)}
+  Client ClientState{50c736f mUid=1000 mPid=1008 mSelfReportedDisplayId=0}:
+    client=com.android.server.inputmethod.IInputMethodClientInvoker@653a334
+    fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@b8e855d
+    sessionRequested=false
+    sessionRequestedForAccessibility=false
+    curSession=SessionState{uid 1000 pid 1008 method ffab758 session b3f4ed2 channel ClientState{50c736f mUid=1000 mPid=1008 mSelfReportedDisplayId=0} (server)}
   mCurMethodId=com.android.inputmethod.latin/.LatinIME
-  mCurClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0} mCurSeq=28
+  mCurClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0} mCurSeq=30
   mCurPerceptible=true
-  mCurFocusedWindow=android.os.BinderProxy@fd696b5 softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE client=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
+  mCurFocusedWindow=android.os.BinderProxy@2b6b343 softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE client=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
   mCurId=com.android.inputmethod.latin/.LatinIME mHaveConnection=true mBoundToMethod=true mVisibleBound=true
-  mCurToken=android.os.Binder@1f49632
+  mCurToken=android.os.Binder@41fe8a8
   mCurTokenDisplayId=0
   mCurHostInputToken=null
   mCurIntent=Intent { act=android.view.InputMethod cmp=com.android.inputmethod.latin/.LatinIME (has extras) }
-  mCurMethod=com.android.server.inputmethod.IInputMethodInvoker@53508f5
-  mEnabledSession=SessionState{uid 10141 pid 2441 method 5941582 session 34624e7 channel ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0} (server)}
+  mCurMethod=com.android.server.inputmethod.IInputMethodInvoker@c64bba3
+  mEnabledSession=SessionState{uid 10141 pid 2418 method ffab758 session 7ad10b1 channel ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0} (server)}
  mRequestedShowExplicitly=true mShowForced=false
   mImeHiddenByDisplayPolicy=false
   mInputShown=true
@@ -115,465 +115,485 @@ Current Input Method Manager state:
     mEnabledInputMethodsStrCache=com.android.inputmethod.latin/.LatinIME
   mStartInputHistory:
    StartInput #0:
-    time=2026-12-24 08:34:17.496 (timestamp=21847) reason=SESSION_CREATED_BY_IME restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@1060bc0 [com.android.settings] targetUserId=0 targetDisplayId=0 clientBindSeq=1
+    time=2026-12-24 10:32:27.546 (timestamp=23290) reason=SESSION_CREATED_BY_IME restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@f5a0214 [com.android.settings] targetUserId=0 targetDisplayId=0 clientBindSeq=1
     softInputMode=STATE_UNSPECIFIED|ADJUST_PAN
     inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #1:
-    time=2026-12-24 08:34:20.441 (timestamp=24792) reason=SESSION_CREATED_BY_IME restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@5de3601 [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=2
+    time=2026-12-24 10:32:30.125 (timestamp=25869) reason=SESSION_CREATED_BY_IME restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@bf28a0 [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=2
     softInputMode=STATE_UNSPECIFIED|ADJUST_NOTHING
     inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #2:
-    time=2026-12-24 08:34:23.378 (timestamp=27729) reason=WINDOW_FOCUS_GAIN restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@211943d [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=3
+    time=2026-12-24 10:32:34.590 (timestamp=30334) reason=WINDOW_FOCUS_GAIN restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@ba48659 [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=3
     softInputMode=STATE_UNSPECIFIED|ADJUST_NOTHING
     inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #3:
-    time=2026-12-24 08:34:34.231 (timestamp=38582) reason=WINDOW_FOCUS_GAIN restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@44b945d [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=4
+    time=2026-12-24 10:32:47.693 (timestamp=43437) reason=WINDOW_FOCUS_GAIN restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@ab9a636 [com.android.launcher3] targetUserId=0 targetDisplayId=0 clientBindSeq=4
     softInputMode=STATE_UNSPECIFIED|ADJUST_NOTHING
     inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #4:
-    time=2026-12-24 08:34:40.279 (timestamp=44630) reason=SESSION_CREATED_BY_IME restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=5
+    time=2026-12-24 10:32:53.511 (timestamp=49256) reason=SESSION_CREATED_BY_IME restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=5
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #5:
-    time=2026-12-24 08:34:45.316 (timestamp=49667) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=6
+    time=2026-12-24 10:32:59.962 (timestamp=55706) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=6
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x8c0a1 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #6:
-    time=2026-12-24 08:34:45.331 (timestamp=49682) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=7
+    time=2026-12-24 10:32:59.989 (timestamp=55733) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=7
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0xc0a1 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #7:
-    time=2026-12-24 08:34:45.396 (timestamp=49747) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=8
+    time=2026-12-24 10:33:00.009 (timestamp=55753) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=8
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0xd1 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #8:
-    time=2026-12-24 08:34:45.470 (timestamp=49821) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=9
+    time=2026-12-24 10:33:00.117 (timestamp=55862) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=9
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0xe1 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #9:
-    time=2026-12-24 08:34:45.517 (timestamp=49868) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=10
+    time=2026-12-24 10:33:00.174 (timestamp=55918) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=10
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x12 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #10:
-    time=2026-12-24 08:34:45.569 (timestamp=49920) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=11
+    time=2026-12-24 10:33:00.250 (timestamp=55994) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=11
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x12 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #11:
-    time=2026-12-24 08:34:45.603 (timestamp=49954) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=12
+    time=2026-12-24 10:33:00.315 (timestamp=56059) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=12
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x12 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #12:
-    time=2026-12-24 08:34:45.684 (timestamp=50034) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=13
+    time=2026-12-24 10:33:00.391 (timestamp=56135) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=13
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x12 imeOptions=0x12000005 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #13:
-    time=2026-12-24 08:34:45.707 (timestamp=50058) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=14
+    time=2026-12-24 10:33:00.473 (timestamp=56218) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=14
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x12 imeOptions=0x12000002 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #14:
-    time=2026-12-24 08:34:45.836 (timestamp=50187) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=15
+    time=2026-12-24 10:33:00.494 (timestamp=56238) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=15
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #15:
-    time=2026-12-24 08:35:36.030 (timestamp=100381) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=16
+    time=2026-12-24 10:33:30.823 (timestamp=86567) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=16
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #16:
-    time=2026-12-24 08:35:43.152 (timestamp=107503) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=17
+    time=2026-12-24 10:33:30.852 (timestamp=86596) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=17
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #17:
-    time=2026-12-24 08:36:12.965 (timestamp=137316) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=18
+    time=2026-12-24 10:33:55.656 (timestamp=111401) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=18
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #18:
-    time=2026-12-24 08:36:13.151 (timestamp=137502) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=19
+    time=2026-12-24 10:34:03.041 (timestamp=118785) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=19
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #19:
-    time=2026-12-24 08:36:35.692 (timestamp=160043) reason=SESSION_CREATED_BY_IME restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@1a4dcce [org.chromium.webview_shell] targetUserId=0 targetDisplayId=0 clientBindSeq=20
-    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
-    inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    time=2026-12-24 10:34:32.902 (timestamp=148646) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=20
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
+    inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #20:
-    time=2026-12-24 08:36:43.624 (timestamp=167975) reason=WINDOW_FOCUS_GAIN restarting=false
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=21
-    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
+    time=2026-12-24 10:34:33.059 (timestamp=148804) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=21
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #21:
-    time=2026-12-24 08:36:48.063 (timestamp=172414) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=22
+    time=2026-12-24 10:34:55.785 (timestamp=171529) reason=SESSION_CREATED_BY_IME restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@4513a6e [org.chromium.webview_shell] targetUserId=0 targetDisplayId=0 clientBindSeq=22
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
-    inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #22:
-    time=2026-12-24 08:36:48.238 (timestamp=172589) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=23
-    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
+    time=2026-12-24 10:35:03.350 (timestamp=179094) reason=WINDOW_FOCUS_GAIN restarting=false
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=23
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #23:
-    time=2026-12-24 08:37:02.713 (timestamp=187064) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=24
-    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
+    time=2026-12-24 10:35:07.944 (timestamp=183688) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=24
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
     inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #24:
-    time=2026-12-24 08:37:07.205 (timestamp=191556) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=25
+    time=2026-12-24 10:35:08.065 (timestamp=183809) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=25
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #25:
-    time=2026-12-24 08:37:45.289 (timestamp=229640) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=26
+    time=2026-12-24 10:35:22.363 (timestamp=198107) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=26
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
    StartInput #26:
-    time=2026-12-24 08:38:00.117 (timestamp=244468) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=27
+    time=2026-12-24 10:35:26.879 (timestamp=202623) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=27
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
    StartInput #27:
-    time=2026-12-24 08:38:16.013 (timestamp=260364) reason=APP_CALLED_RESTART_INPUT_API restarting=true
-    imeToken=android.os.Binder@1f49632 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
-    targetWin=android.os.BinderProxy@fd696b5 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=28
+    time=2026-12-24 10:36:05.010 (timestamp=240754) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=28
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
+    inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
+   StartInput #28:
+    time=2026-12-24 10:36:19.895 (timestamp=255639) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=29
+    softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
+    inputType=0x0 imeOptions=0x12000000 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+   StartInput #29:
+    time=2026-12-24 10:36:35.864 (timestamp=271609) reason=APP_CALLED_RESTART_INPUT_API restarting=true
+    imeToken=android.os.Binder@41fe8a8 [com.android.inputmethod.latin/.LatinIME] imeUserId=0 imeDisplayId=0
+    targetWin=android.os.BinderProxy@2b6b343 [io.github.willyros01.fidunio] targetUserId=0 targetDisplayId=0 clientBindSeq=30
     softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
     inputType=0x2c0a1 imeOptions=0x12000001 fieldId=0x7f090204 fieldName=null actionId=0 actionLabel=null
   mSoftInputShowHideHistory:
    SoftInputShowHideHistory #0:
-    time=2026-12-24 08:35:36.038 (timestamp=100389)
+    time=2026-12-24 10:33:55.663 (timestamp=111407)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #1:
-    time=2026-12-24 08:35:43.149 (timestamp=107500)
+    time=2026-12-24 10:34:03.039 (timestamp=118783)
     reason=HIDE_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #2:
-    time=2026-12-24 08:36:12.967 (timestamp=137318)
+    time=2026-12-24 10:34:32.905 (timestamp=148649)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #3:
-    time=2026-12-24 08:36:13.149 (timestamp=137500)
+    time=2026-12-24 10:34:33.058 (timestamp=148802)
     reason=HIDE_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #4:
-    time=2026-12-24 08:36:48.066 (timestamp=172417)
+    time=2026-12-24 10:35:07.946 (timestamp=183690)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
    SoftInputShowHideHistory #5:
-    time=2026-12-24 08:36:48.237 (timestamp=172588)
+    time=2026-12-24 10:35:08.062 (timestamp=183806)
     reason=HIDE_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
    SoftInputShowHideHistory #6:
-    time=2026-12-24 08:37:02.716 (timestamp=187067)
+    time=2026-12-24 10:35:22.368 (timestamp=198112)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #7:
-    time=2026-12-24 08:37:07.201 (timestamp=191552)
+    time=2026-12-24 10:35:26.829 (timestamp=202573)
     reason=HIDE_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #8:
-    time=2026-12-24 08:37:45.291 (timestamp=229642)
+    time=2026-12-24 10:36:05.012 (timestamp=240756)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #9:
-    time=2026-12-24 08:37:48.177 (timestamp=232528)
+    time=2026-12-24 10:36:07.858 (timestamp=243602)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #10:
-    time=2026-12-24 08:37:52.425 (timestamp=236776)
+    time=2026-12-24 10:36:12.262 (timestamp=248006)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #11:
-    time=2026-12-24 08:38:00.116 (timestamp=244466)
+    time=2026-12-24 10:36:19.893 (timestamp=255637)
     reason=HIDE_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
    SoftInputShowHideHistory #12:
-    time=2026-12-24 08:38:16.016 (timestamp=260367)
+    time=2026-12-24 10:36:35.867 (timestamp=271611)
     reason=SHOW_SOFT_INPUT inFullscreenMode=false
-    requestClient=ClientState{43e545a mUid=10141 mPid=2441 mSelfReportedDisplayId=0}
-    focusedWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeControlTargetName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeTargetNameFromWm=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    imeSurfaceParentName=Surface(name=ActivityRecord{399f478 u0 io.github.willyros01.fidunio/.MainActivity)/@0x83ce9ca
+    requestClient=ClientState{5163a77 mUid=10141 mPid=2418 mSelfReportedDisplayId=0}
+    focusedWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeControlTargetName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeTargetNameFromWm=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    imeSurfaceParentName=Surface(name=ActivityRecord{17b7692 u0 io.github.willyros01.fidunio/.MainActivity)/@0x5e1ddd3
     editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
     focusedWindowSoftInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE
   mImeTrackerService#History:
    ImeTrackerService#History.mLiveEntries: 0 elements
-   ImeTrackerService#History.mEntries: 34 elements
-    #0 TYPE_HIDE - STATUS_CANCEL - com.android.settings:1ce44f40 (1ms):
-      startTime=2026-12-24 08:34:17.095 ORIGIN_SERVER_HIDE_INPUT
+   ImeTrackerService#History.mEntries: 36 elements
+    #0 TYPE_HIDE - STATUS_CANCEL - com.android.settings:5c76127d (1ms):
+      startTime=2026-12-24 10:32:27.021 ORIGIN_SERVER_HIDE_INPUT
       reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #1 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:6cc59d9 (1ms):
-      startTime=2026-12-24 08:34:19.076 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #1 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:4bfc853e (0ms):
+      startTime=2026-12-24 10:32:29.023 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_VIEW_SERVED
       requestWindowName=not set
-    #2 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:e1447862 (0ms):
-      startTime=2026-12-24 08:34:20.416 ORIGIN_SERVER_HIDE_INPUT
+    #2 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:2426e1cd (0ms):
+      startTime=2026-12-24 10:32:30.123 ORIGIN_SERVER_HIDE_INPUT
       reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #3 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:3a7e4e61 (1ms):
-      startTime=2026-12-24 08:34:21.824 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #3 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:ef90ea2 (20ms):
+      startTime=2026-12-24 10:32:33.231 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #4 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:15e42115 (0ms):
-      startTime=2026-12-24 08:34:22.218 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #4 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:41fce588 (3ms):
+      startTime=2026-12-24 10:32:33.252 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #5 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:23a804da (0ms):
+      startTime=2026-12-24 10:32:33.532 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_VIEW_SERVED
       requestWindowName=not set
-    #5 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:7f2399ca (0ms):
-      startTime=2026-12-24 08:34:23.378 ORIGIN_SERVER_HIDE_INPUT
+    #6 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:c639fa2b (0ms):
+      startTime=2026-12-24 10:32:34.590 ORIGIN_SERVER_HIDE_INPUT
       reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #6 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:6301d1b3 (1ms):
-      startTime=2026-12-24 08:34:33.808 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #7 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:fc82d49d (5ms):
+      startTime=2026-12-24 10:32:47.125 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #7 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:772d4437 (0ms):
-      startTime=2026-12-24 08:34:33.841 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #8 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:c81731a (0ms):
-      startTime=2026-12-24 08:34:34.035 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #8 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:83457c1e (2ms):
+      startTime=2026-12-24 10:32:47.152 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_VIEW_SERVED
       requestWindowName=not set
-    #9 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:89a3e902 (0ms):
-      startTime=2026-12-24 08:34:34.231 ORIGIN_SERVER_HIDE_INPUT
-      reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #10 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:580d7c8 (7ms):
-      startTime=2026-12-24 08:34:40.143 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #11 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:f1bef6d8 (0ms):
-      startTime=2026-12-24 08:34:40.273 ORIGIN_SERVER_HIDE_INPUT
-      reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #12 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:e0789fb0 (2ms):
-      startTime=2026-12-24 08:34:45.827 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #13 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:c7934b7e (2335ms):
-      startTime=2026-12-24 08:35:36.032 ORIGIN_CLIENT_SHOW_SOFT_INPUT
-      reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #15 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:cf1c904b (1ms):
-      startTime=2026-12-24 08:35:43.290 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #14 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:4aaedfd2 (143ms):
-      startTime=2026-12-24 08:35:43.148 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #16 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:1ec6c107 (310ms):
-      startTime=2026-12-24 08:36:12.966 ORIGIN_CLIENT_SHOW_SOFT_INPUT
-      reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #18 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:c82f66c8 (1ms):
-      startTime=2026-12-24 08:36:13.565 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
-      requestWindowName=not set
-    #17 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:1b4092c7 (418ms):
-      startTime=2026-12-24 08:36:13.149 ORIGIN_CLIENT_HIDE_SOFT_INPUT
-      reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #19 TYPE_HIDE - STATUS_FAIL - org.chromium.webview_shell:174d936c (15ms):
-      startTime=2026-12-24 08:36:35.162 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #9 TYPE_HIDE - STATUS_FAIL - com.android.launcher3:67c91902 (1ms):
+      startTime=2026-12-24 10:32:47.243 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_VIEW_SERVED
       requestWindowName=not set
-    #20 TYPE_HIDE - STATUS_CANCEL - org.chromium.webview_shell:71d681fc (0ms):
-      startTime=2026-12-24 08:36:35.689 ORIGIN_SERVER_HIDE_INPUT
+    #10 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:1e18eb3 (0ms):
+      startTime=2026-12-24 10:32:47.692 ORIGIN_SERVER_HIDE_INPUT
       reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #21 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:25f4a7cf (0ms):
-      startTime=2026-12-24 08:36:43.624 ORIGIN_SERVER_HIDE_INPUT
+    #11 TYPE_HIDE - STATUS_CANCEL - com.android.launcher3:7a58e0c3 (1ms):
+      startTime=2026-12-24 10:32:53.469 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #12 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:96e48bb1 (0ms):
+      startTime=2026-12-24 10:32:53.499 ORIGIN_SERVER_HIDE_INPUT
       reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #22 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:bb7c5fcb (319ms):
-      startTime=2026-12-24 08:36:48.064 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+    #13 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:d7a032b2 (1ms):
+      startTime=2026-12-24 10:33:00.492 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #14 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:a42cd170 (2ms):
+      startTime=2026-12-24 10:33:30.849 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #15 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:c67dafd0 (2684ms):
+      startTime=2026-12-24 10:33:55.658 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #24 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:b1aab71 (1ms):
-      startTime=2026-12-24 08:36:48.694 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #17 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:60238bdc (1ms):
+      startTime=2026-12-24 10:34:03.128 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #23 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:83239335 (459ms):
-      startTime=2026-12-24 08:36:48.236 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #16 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:b33b9524 (91ms):
+      startTime=2026-12-24 10:34:03.038 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #25 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:6629c708 (165ms):
-      startTime=2026-12-24 08:37:02.714 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #18 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:5394ad90 (349ms):
+      startTime=2026-12-24 10:34:32.903 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #27 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:f9c1c536 (2ms):
-      startTime=2026-12-24 08:37:07.502 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #20 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:a183ea25 (0ms):
+      startTime=2026-12-24 10:34:33.485 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #26 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:dc56abc0 (305ms):
-      startTime=2026-12-24 08:37:07.200 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #19 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:fc173db5 (428ms):
+      startTime=2026-12-24 10:34:33.057 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #28 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:5ed114e0 (176ms):
-      startTime=2026-12-24 08:37:45.290 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #21 TYPE_HIDE - STATUS_FAIL - org.chromium.webview_shell:4966cac9 (0ms):
+      startTime=2026-12-24 10:34:55.186 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_CLIENT_VIEW_SERVED
+      requestWindowName=not set
+    #22 TYPE_HIDE - STATUS_CANCEL - org.chromium.webview_shell:62774695 (0ms):
+      startTime=2026-12-24 10:34:55.784 ORIGIN_SERVER_HIDE_INPUT
+      reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #23 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:9373f0b1 (0ms):
+      startTime=2026-12-24 10:35:03.349 ORIGIN_SERVER_HIDE_INPUT
+      reason=HIDE_UNSPECIFIED_WINDOW PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #24 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:e48d22d2 (122ms):
+      startTime=2026-12-24 10:35:07.945 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #29 TYPE_SHOW - STATUS_CANCEL - io.github.willyros01.fidunio:4a2af3f7 (3ms):
-      startTime=2026-12-24 08:37:48.176 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #26 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:45822ab7 (1ms):
+      startTime=2026-12-24 10:35:08.201 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #25 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:d207f305 (141ms):
+      startTime=2026-12-24 10:35:08.061 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #27 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:6a99f162 (210ms):
+      startTime=2026-12-24 10:35:22.365 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #29 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:e6722b76 (0ms):
+      startTime=2026-12-24 10:35:27.056 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
+      requestWindowName=not set
+    #28 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:549ccb4 (229ms):
+      startTime=2026-12-24 10:35:26.828 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #30 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:1efbea33 (221ms):
+      startTime=2026-12-24 10:36:05.011 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #31 TYPE_SHOW - STATUS_CANCEL - io.github.willyros01.fidunio:99b235a2 (3ms):
+      startTime=2026-12-24 10:36:07.857 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_APPLY_ANIMATION
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #30 TYPE_SHOW - STATUS_CANCEL - io.github.willyros01.fidunio:ab5af979 (11ms):
-      startTime=2026-12-24 08:37:52.425 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #32 TYPE_SHOW - STATUS_CANCEL - io.github.willyros01.fidunio:760ccb1f (5ms):
+      startTime=2026-12-24 10:36:12.260 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_APPLY_ANIMATION
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #32 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:33a96240 (0ms):
-      startTime=2026-12-24 08:38:00.497 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #34 TYPE_HIDE - STATUS_CANCEL - io.github.willyros01.fidunio:f89bbbae (6ms):
+      startTime=2026-12-24 10:36:20.222 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT_BY_INSETS_API PHASE_SERVER_SHOULD_HIDE
       requestWindowName=not set
-    #31 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:938614fa (383ms):
-      startTime=2026-12-24 08:38:00.115 ORIGIN_CLIENT_HIDE_SOFT_INPUT
+    #33 TYPE_HIDE - STATUS_SUCCESS - io.github.willyros01.fidunio:a28565d7 (336ms):
+      startTime=2026-12-24 10:36:19.892 ORIGIN_CLIENT_HIDE_SOFT_INPUT
       reason=HIDE_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_HIDE
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
-    #33 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:2e219b72 (134ms):
-      startTime=2026-12-24 08:38:16.014 ORIGIN_CLIENT_SHOW_SOFT_INPUT
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+    #35 TYPE_SHOW - STATUS_SUCCESS - io.github.willyros01.fidunio:3e6a6165 (146ms):
+      startTime=2026-12-24 10:36:35.865 ORIGIN_CLIENT_SHOW_SOFT_INPUT
       reason=SHOW_SOFT_INPUT PHASE_CLIENT_ANIMATION_FINISHED_SHOW
-      requestWindowName=547814a io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
+      requestWindowName=b3aedc0 io.github.willyros01.fidunio/io.github.willyros01.fidunio.MainActivity
  
-Input method client state for android.view.inputmethod.InputMethodManager@22a8330:
-  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@732aba9 finished=false mParentInputMethodManager.isActive()=true mServedView=null}
-  mActive=true mRestartOnNextWindowFocus=false mBindSequence=28 mCurImeId=com.android.inputmethod.latin/.LatinIME
+Input method client state for android.view.inputmethod.InputMethodManager@8da4b60:
+  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@4298819 finished=false mParentInputMethodManager.isActive()=true mServedView=null}
+  mActive=true mRestartOnNextWindowFocus=false mBindSequence=30 mCurImeId=com.android.inputmethod.latin/.LatinIME
   mFullscreenMode=false
-  mCurMethod=com.android.internal.inputmethod.IInputMethodSession$Stub$Proxy@e96c52e
-  mCurRootView=android.view.ViewRootImpl@5da28cf
-  mServedView=io.github.willyros01.fidunio.FidunioWebView{95659ec VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}
-  mNextServedView=io.github.willyros01.fidunio.FidunioWebView{95659ec VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}
+  mCurMethod=com.android.internal.inputmethod.IInputMethodSession$Stub$Proxy@97cc0de
+  mCurRootView=android.view.ViewRootImpl@695f2bf
+  mServedView=io.github.willyros01.fidunio.FidunioWebView{caa5f69 VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}
+  mNextServedView=io.github.willyros01.fidunio.FidunioWebView{caa5f69 VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}
   mServedConnecting=false
   mCurrentEditorInfo:
     inputType=0x2c0a1 imeOptions=0x12000001 privateImeOptions=null
@@ -585,20 +605,20 @@ Input method client state for android.view.inputmethod.InputMethodManager@22a833
     supportedHandwritingGestureTypes=(none)
     supportedHandwritingGesturePreviewTypes=(none)
     contentMimeTypes=[image/gif, image/png, image/webp, image/jpeg]
-  mServedInputConnection=RemoteInputConnectionImpl{connection=androidx.core.view.inputmethod.InputConnectionCompat$1@56ca25c finished=false mParentInputMethodManager.isActive()=true mServedView=io.github.willyros01.fidunio.FidunioWebView{95659ec VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}}
-  mServedInputConnectionHandler=Handler (android.os.Handler) {7e15965}
+  mServedInputConnection=RemoteInputConnectionImpl{connection=androidx.core.view.inputmethod.InputConnectionCompat$1@c88bd8c finished=false mParentInputMethodManager.isActive()=true mServedView=io.github.willyros01.fidunio.FidunioWebView{caa5f69 VFEDHVC.. .F...... 0,0-1080,1371 #7f090204 app:id/webview aid=1073741824}}
+  mServedInputConnectionHandler=Handler (android.os.Handler) {6418cd5}
   mCompletions=null
   mCursorRect=Rect(0, 0 - 0, 0)
   mCursorSelStart=0 mCursorSelEnd=0 mCursorCandStart=-1 mCursorCandEnd=-1
  
-Input method service state for com.android.inputmethod.latin.LatinIME@63b7a89:
+Input method service state for com.android.inputmethod.latin.LatinIME@6bb4ef9:
   mViewsCreated=true
   mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
-  Configuration={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h842dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 128 - 1080, 2337) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.5 s.171 fontWeightAdjustment=0}
-  mToken=android.os.BinderProxy@159dacb
-  mInputBinding=InputBinding{android.os.BinderProxy@82e3e77 / uid 10141 / pid 2441}
-  mInputConnection=RemoteInputConnection{idHash=#9c30ae4}
-  mStartedInputConnection=RemoteInputConnection{idHash=#5b54b4d}
+  Configuration={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h842dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 128 - 1080, 2337) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.5 s.182 fontWeightAdjustment=0}
+  mToken=android.os.BinderProxy@bc6a225
+  mInputBinding=InputBinding{android.os.BinderProxy@6157814 / uid 10141 / pid 2418}
+  mInputConnection=RemoteInputConnection{idHash=#53268bd}
+  mStartedInputConnection=RemoteInputConnection{idHash=#18e5eb2}
   mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
   mInputEditorInfo:
     inputType=0x2c0a1 imeOptions=0x12000001 privateImeOptions=null
@@ -618,7 +638,7 @@ Input method service state for com.android.inputmethod.latin.LatinIME@63b7a89:
 Last computed insets:
   contentTopInsets=1371 visibleTopInsets=1371 touchableInsets=3 touchableRegion=SkRegion((0,1371,1080,2146))
  mSettingsObserver=SettingsObserver{mShowImeWithHardKeyboard=2}
- mNavigationBarController={mImeDrawsImeNavBar=true mNavigationBarFrame=android.inputmethodservice.navigationbar.NavigationBarFrame{ee53ea2 V.E...... ........ 0,2146-1080,2272} mShouldShowImeSwitcherWhenImeIsShown=true mAppearance=0x0 mDarkIntensity=0.0 mDrawLegacyNavigationBarBackground=false}
+ mNavigationBarController={mImeDrawsImeNavBar=true mNavigationBarFrame=android.inputmethodservice.navigationbar.NavigationBarFrame{a048e9e V.E...... ........ 0,2146-1080,2272} mShouldShowImeSwitcherWhenImeIsShown=true mAppearance=0x0 mDarkIntensity=0.0 mDrawLegacyNavigationBarBackground=false}
 LatinIME state :
   VersionCode = 30
   VersionName = 14
