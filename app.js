@@ -2332,6 +2332,13 @@ async function copyTextToClipboard(text){
 /* Link previews (owner, 23 Dec): read by this phone, one page at a time (serialized), kept for this session only.
  * The FIDUNIO server never sees the link. Web app: plain tappable link (browsers cannot read other sites). */
 const linkPreviews=new Map();let linkPreviewQueue=Promise.resolve();
+/* A preview that arrives while a pop-up is open (e.g. "Open this link?") waits until the pop-up is closed, so the
+ * redraw can never change the pop-up under the finger (iPhone simulator, 24 Dec). */
+function redrawForLinkPreview(){
+  if(!state.unlocked||!(state.route==="chat"||state.route==="help"||state.route==="helpAlert"))return;
+  if(state.modal){setTimeout(redrawForLinkPreview,1500);return;}
+  render({background:true});
+}
 function linkPreviewFor(text){
   const href=firstWebLink(text);if(!href||!linkPagesReadable())return"";
   const known=linkPreviews.get(href);
@@ -2343,8 +2350,8 @@ function linkPreviewFor(text){
       let preview=null,readFailed=true;
       try{const page=await readLinkPage(href);if(page){readFailed=false;preview=parseLinkPreviewHtml(page.html,href);}}catch{}
       linkPreviews.set(href,readFailed?{failedAt:Date.now()}:preview);
-      if(readFailed&&state.unlocked)setTimeout(()=>{if(state.route==="chat")render({background:true});},31000);
-      if(preview&&state.unlocked&&(state.route==="chat"||state.route==="help"||state.route==="helpAlert"))render({background:true});
+      if(readFailed&&state.unlocked)setTimeout(redrawForLinkPreview,31000);
+      if(preview)redrawForLinkPreview();
     });
     return"";
   }
