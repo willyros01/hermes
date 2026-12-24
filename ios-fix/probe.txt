@@ -12,10 +12,11 @@ SELECT-TEXT: Press and hold a message, Select Text, press and hold one word, tap
 AS EXPECTED SELECT-TEXT — observed: marked: "Copy"; copied: "Copy"; after Done: same chat
 
 LINK: Send "Visit https://example.com today", tap the link: Cancel, then tap again: Open
-DIFFERENT LINK — observed: the address is not a link
+Open button shown: false; pop-up closed after the tap: true
+DIFFERENT LINK — observed: asked first: true; Cancel stayed in chat: false; after Open: still in FIDUNIO
 
 LINK-PREVIEW: The message "Visit https://example.com today" is in the chat
-DIFFERENT LINK-PREVIEW — observed: no preview card (none)
+AS EXPECTED LINK-PREVIEW — observed: preview shown: "Example Domain example.com "; page reads: ["09:55:42 example.com read 577 characters"]
 
 EDIT: Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save
 AS EXPECTED EDIT — observed: Save button visible above the keyboard: true; message under the box: ""; box started with "Edit me 101"; chat shows new text: true, old text gone: true; server: new encrypted text + edit time; plain text on server: no
@@ -33,20 +34,20 @@ PASTE: Press and hold the message box, tap the phone's Paste
 DIFFERENT PASTE — observed: simulator clipboard set; NO Paste found by the touch layer; message box now: ""
 
 PICTURE-PASTE: A paste that carries a picture (what an iPhone sticker sends)
-AS EXPECTED PICTURE-PASTE — observed: a new message appeared ( 8:12 AM Sent )
+AS EXPECTED PICTURE-PASTE — observed: a new message appeared ( 9:59 AM Sent )
 
 GRACE: Switch to another app for ~15 s, then back
 AS EXPECTED GRACE — observed: unlocked
 Alice account found: yes
 
 HELP-FIRST-NO-CHAT: First HELP ever, to Simulator Carol, who has NEVER chatted with Alice: choose Carol only, Save, hold HELP 3 s
-AS EXPECTED HELP-FIRST-NO-CHAT — observed: settings: "Saved."; screen: "HELP is sent Simulator Carol is being called. Stay where you are. You: HELP Open in Maps Send I'm OK now"; pop-ups: none; warnings/errors in the app: none; server: alert open for Carol, HELP message in new chat: yes
+AS EXPECTED HELP-FIRST-NO-CHAT — observed: settings: "Saved."; screen: "HELP is sent Simulator Carol is being called. Stay where you are. No messages yet. Send I'm OK now"; pop-ups: none; warnings/errors in the app: none; server: alert open for Carol, HELP message in new chat: yes
 
 HELP-FIRST-GROUP: First HELP to TWO contacts who never chatted with Alice (Carol and Simulator Owner): choose both, Save, hold HELP 3 s
-AS EXPECTED HELP-FIRST-GROUP — observed: settings: "Saved."; screen: "HELP is sent Simulator Carol and Simulator Owner are being called. Stay where you are. You: HELP Open in Maps Send I'm OK now"; pop-ups: none; warnings/errors in the app: ["warn: [2026-12-24T08:15:06.872Z]  @firebase/firestore: Firestore (12.19.0): RestConnection RPC 'BatchGetDocuments' 0x620ed148 failed with error:  {\"code\":\"unavailable\",\"name\":\"FirebaseError\"} url:  http://127.0.0.1:8080/v1/projects/demo-fidunio-simulator-tests/databases/(default)/documents:batchGet?key=de","warn: [2026-12-24T08:15:06.872Z]  @firebase/firestore: Firestore (12.19.0): RestConnection RPC 'BatchGetDocuments' 0x620ed148 failed with error:  {\"code\":\"unavailable\",\"name\":\"FirebaseError\"} url:  http://127.0.0.1:8080/v1/projects/demo-fidunio-simulator-tests/databases/(default)/documents:batchGet?key=de"]; server: alert open for both, HELP group: made, HELP message in it: yes
+AS EXPECTED HELP-FIRST-GROUP — observed: settings: "Saved."; screen: "HELP is sent Simulator Carol and Simulator Owner are being called. Stay where you are. You: HELP Open in Maps Send I'm OK now"; pop-ups: none; warnings/errors in the app: none; server: alert open for both, HELP group: made, HELP message in it: yes
 
 HELP-SETTINGS: Settings → HELP: the contacts list is closed; tap "Choose HELP contacts", tick Simulator Bob, Save
-HELP trace: {"help":["08:06:49 start","08:06:49 stop","08:06:49 settings snapshot exists=false cache=false pending=false contacts=-","08:06:49 settings applied (server read) contacts=0","08:06:56 reach saved false","08:06:56 HELP contact of 0","08:10:17 settings card contacts=0","08:10:33 settings card contacts=0","08:13:14 HELP contact of 0","08:13:26 settings card contacts=0","08:13:29 settings card contacts=0","08:13:35 settings snapshot exists=true cache=false pending=true contacts=1","08:13:35 settings applied (this phone's save) contacts=1","08:13:35 saved contacts=1","08:13:35 settings snapshot exists=true cache=false pending=false contacts=1","08:13:36 settings card contacts=1 (Saved.)","08:14:22 settings card contacts=1","08:14:25 settings card contacts=1","08:14:31 settings snapshot exists=true cache=false pending=true contacts=0","08:14:31 settings applied (this phone's save) contacts=0","08:14:31 saved contacts=0","08:14:31 settings card contacts=0 (Saved.)","08:14:31 settings snapshot exists=true cache=false pending=false contacts=0","08:14:38 settings card contacts=0","08:14:40 settings card contacts=0","08:14:49 settings snapshot exists=true cache=false pending=true contacts=2","08:14:49 settings applied (this phone's save) contacts=2","08:14:49 saved contacts=2","08:14:49 settings snapshot exists=true cache=false pending=false contacts=2","08:14:51 settings card contacts=2 (Saved.)","08:15:32 settings card contacts=2","08:15:35 settings card contacts=2","08:15:48 settings snapshot exists=true cache=false pending=true contacts=0","08:15:48 settings applied (this phone's save) contacts=0","08:15:49 saved contacts=0","08:15:49 settings card contacts=0 (Saved.)","08:15:49 settings snapshot exists=true cache=false pending=false contacts=0","08:15:56 settings card contacts=0","08:16:05 settings card contacts=0","08:16:12 settings snapshot exists=true cache=false pending=true contacts=1","08:16:12 settings applied (this phone's save) contacts=1","08:16:12 saved contacts=1","08:16:12 settings snapshot exists=true cache=false pending=false contacts=1","08:16:12 settings card contacts=1 (Saved.)"],"steps":["notification upkeep","conversations","blocked users","groups","HELP","activation","publish E2EE key","features"]}
+HELP trace: {"help":["09:53:32 start","09:53:32 stop","09:53:33 settings snapshot exists=false cache=false pending=false contacts=-","09:53:33 settings applied (server read) contacts=0","09:53:34 reach saved false","09:53:34 HELP contact of 0","09:57:31 settings card contacts=0","09:57:44 settings card contacts=0","09:59:40 HELP contact of 0","09:59:52 settings card contacts=0","09:59:55 settings card contacts=0","10:00:03 settings snapshot exists=true cache=false pending=true contacts=1","10:00:03 settings applied (this phone's save) contacts=1","10:00:04 saved contacts=1","10:00:04 settings snapshot exists=true cache=false pending=false contacts=1","10:00:05 settings card contacts=1 (Saved.)","10:00:50 settings card contacts=1","10:00:53 settings card contacts=1","10:00:58 settings snapshot exists=true cache=false pending=true contacts=0","10:00:58 settings applied (this phone's save) contacts=0","10:00:58 saved contacts=0","10:00:58 settings card contacts=0 (Saved.)","10:00:58 settings snapshot exists=true cache=false pending=false contacts=0","10:01:04 settings card contacts=0 (Saved.)","10:01:07 settings card contacts=0","10:01:15 settings snapshot exists=true cache=false pending=true contacts=2","10:01:15 settings applied (this phone's save) contacts=2","10:01:15 saved contacts=2","10:01:15 settings snapshot exists=true cache=false pending=false contacts=2","10:01:26 settings card contacts=2 (Saved.)","10:02:05 settings card contacts=2","10:02:08 settings card contacts=2","10:02:16 settings snapshot exists=true cache=false pending=true contacts=0","10:02:16 settings applied (this phone's save) contacts=0","10:02:16 saved contacts=0","10:02:16 settings card contacts=0 (Saved.)","10:02:16 settings snapshot exists=true cache=false pending=false contacts=0","10:02:22 settings card contacts=0 (Saved.)","10:02:27 settings card contacts=0","10:02:32 settings snapshot exists=true cache=false pending=true contacts=1","10:02:32 settings applied (this phone's save) contacts=1","10:02:32 saved contacts=1","10:02:32 settings snapshot exists=true cache=false pending=false contacts=1","10:02:33 settings card contacts=1 (Saved.)"],"steps":["notification upkeep","conversations","blocked users","groups","HELP","activation","publish E2EE key","features"]}
 contacts line 4 s later: HELP contacts: Simulator Bob
 AS EXPECTED HELP-SETTINGS — observed: list closed at first: true; screen: "Saved.", "HELP contacts: Simulator Bob"; server: enabled=true, contacts=1
 
@@ -77,29 +78,29 @@ AS EXPECTED HELP-SEND — observed: screen: "HELP is sent Simulator Bob is being
 
 HELP-WRITE: On the same HELP screen: type "Help chat 7731" in the big box and tap Send
 HELP-WRITE server messages before 11, after 12
-HELP-WRITE app warnings: ["warn: [2026-12-24T08:15:06.872Z]  @firebase/firestore: Firestore (12.19.0): RestConnection RPC 'BatchGetDocuments' 0x620ed148 failed with error:  {\"code\":\"unavailable\",\"name\":\"FirebaseError\"} url:  http://127.0.0.1:8080/v1/projects/demo-fidunio-simulator-tests/databases/(default)/documents:batchGet?key=de","warn: [2026-12-24T08:15:06.872Z]  @firebase/firestore: Firestore (12.19.0): RestConnection RPC 'BatchGetDocuments' 0x620ed148 failed with error:  {\"code\":\"unavailable\",\"name\":\"FirebaseError\"} url:  http://127.0.0.1:8080/v1/projects/demo-fidunio-simulator-tests/databases/(default)/documents:batchGet?key=de"]
+HELP-WRITE app warnings: []
 AS EXPECTED HELP-WRITE — observed: conversation on HELP screen: You: HELP Open in Maps You: Help chat 7731 ; reached the server: yes (11→12); app warnings: -
 
 HELP-COMING-SEEN: Alice starts typing "draft 88" (not sent); Bob answers "I'm coming" (from his phone)
 AS EXPECTED HELP-COMING-SEEN — observed: green: true; screen: "Simulator Bob is coming Stay where you are. You: HELP Open in Maps You: Help cha"; unsent text kept: "draft 88"; conversation still shown: true
 
 HELP-OK: Tap "I'm OK now", then open the regular chat with Bob
-AS EXPECTED HELP-OK — observed: server: safe; bar: "HELP"; regular chat has HELP + message + OK: true (ELP contacts. 8:18 AM Sent You are now one of my HELP contacts. 8:19 AM Sent HELP Open in Maps 8:20 AM Sent Help chat 7731 8:20 AM Sent I'm OK now 8:20 AM Sent )
+AS EXPECTED HELP-OK — observed: server: safe; bar: "HELP"; regular chat has HELP + message + OK: true (ontacts. 10:05 AM Sent You are now one of my HELP contacts. 10:05 AM Sent HELP Open in Maps 10:06 AM Sent Help chat 7731 10:07 AM Sent I'm OK now 10:07 AM Sent )
 
 HELP-INCOMING: The chat with Bob is made as if BOB started it (member order Bob, Alice). Bob sends HELP to Alice; Alice taps "I'm coming", types "On my way 5512" and taps Send
-AS EXPECTED HELP-INCOMING — observed: chat made by Bob first: true; opened: "‹ Simulator Bob needs HELP Sent at 8:21 AM Location is on it"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512 ; "could not be started": false
+AS EXPECTED HELP-INCOMING — observed: chat made by Bob first: true; opened: "‹ Simulator Bob needs HELP Sent at 10:07 AM Location is on i"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512 Sending… ; "could not be started": false
 
 HELP-RESUME: Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — back from the background (no PIN) — and taps nothing
-AS EXPECTED HELP-RESUME — observed: screen: helpAlert "‹ Simulator Bob needs HELP Sent at 8:21 AM Location is on it"; HELP trace ["08:19:16 settings card contacts=0 (Saved.)","08:19:16 settings snapshot exists=true cache=false pending=false contacts=0","08:19:28 settings card contacts=0","08:19:31 settings card contacts=0","08:19:36 settings snapshot exists=true cache=false pending=true contacts=1","08:19:36 settings applied (this phone's save) contacts=1","08:19:36 saved contacts=1","08:19:36 settings snapshot exists=true cache=false pending=false contacts=1","08:19:37 settings card contacts=1 (Saved.)","08:22:03 HELP contact of 1"]
+AS EXPECTED HELP-RESUME — observed: screen: helpAlert "‹ Simulator Bob needs HELP Sent at 10:08 AM Location is on i"; HELP trace ["10:05:37 settings card contacts=0 (Saved.)","10:05:37 settings snapshot exists=true cache=false pending=false contacts=0","10:05:47 settings card contacts=0","10:05:50 settings card contacts=0","10:05:56 settings snapshot exists=true cache=false pending=true contacts=1","10:05:56 settings applied (this phone's save) contacts=1","10:05:56 saved contacts=1","10:05:56 settings snapshot exists=true cache=false pending=false contacts=1","10:05:57 settings card contacts=1 (Saved.)","10:08:18 HELP contact of 1"]
 
 HELP-RESUME-RESTART: Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — FIDUNIO restarted and unlocked with the PIN — and taps nothing
-AS EXPECTED HELP-RESUME-RESTART — observed: screen: helpAlert "‹ Simulator Bob needs HELP Sent at 8:22 AM Location is on it"; HELP trace ["08:23:06 start","08:23:06 stop","08:23:07 settings snapshot exists=true cache=false pending=false contacts=1","08:23:07 settings applied (server read) contacts=1","08:23:07 reach saved false","08:23:07 HELP contact of 1"]
+AS EXPECTED HELP-RESUME-RESTART — observed: screen: helpAlert "‹ Simulator Bob needs HELP Sent at 10:08 AM Location is on i"; HELP trace ["10:09:21 start","10:09:21 stop","10:09:22 settings snapshot exists=true cache=false pending=false contacts=1","10:09:22 settings applied (server read) contacts=1","10:09:23 reach saved false","10:09:23 HELP contact of 1"]
 
 HELP-REMINDER: Bob chose Alice as a HELP contact; notifications were never turned on on this phone. Switch away and back
-AS EXPECTED HELP-REMINDER — observed: reminder: "Turn on notifications to hear HELP. Turn on "; trace ["08:23:06 stop","08:23:07 settings snapshot exists=true cache=false pending=false contacts=1","08:23:07 settings applied (server read) contacts=1","08:23:07 reach saved false","08:23:07 HELP contact of 1","08:23:33 HELP contact of 1"]
+AS EXPECTED HELP-REMINDER — observed: reminder: "Turn on notifications to hear HELP. Turn on "; trace ["10:09:21 start","10:09:21 stop","10:09:22 settings snapshot exists=true cache=false pending=false contacts=1","10:09:22 settings applied (server read) contacts=1","10:09:23 reach saved false","10:09:23 HELP contact of 1"]
 
 HELP-TURN-ON: Tap "Turn on" and allow notifications when the phone asks
-AS EXPECTED HELP-TURN-ON — observed: phone asked: Allow; reminder still shown: "Turn on notifications to hear HELP. Turn on "; message: Notifications could not be turned on: The operation couldn’t be completed. No APNS token specified before fetching FCM Token. Check the connection and try again.; server reach: {"df6919b5-6601-41fd-b467-2f94d94a9980":false}
+AS EXPECTED HELP-TURN-ON — observed: phone asked: Allow; reminder still shown: "Turn on notifications to hear HELP. Turn on "; message: Notifications could not be turned on: The operation couldn’t be completed. No APNS token specified before fetching FCM Token. Check the connection and try again.; server reach: {"c7c0446d-89e0-4ea1-b3e5-c2085406417a":false}
 
 HELP-TAP-ALARM: Bob sends HELP; Alice sees it and goes back to Messages; FIDUNIO goes to the background; the HELP alarm notification arrives and Alice taps it
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
@@ -108,8 +109,8 @@ TEST ERROR HELP-TAP-ALARM: the notification tap did not bring FIDUNIO to the fro
 
 HELP-TAP-CHAT: Same HELP still on: back to Messages, background; the CHAT notification of a message in the HELP conversation arrives and Alice taps it
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
-APP IN FRONT AFTER THE TAP: FIDUNIO
-AS EXPECTED HELP-TAP-CHAT — observed: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: helpAlert "‹ Simulator Bob needs HELP Sent at 8:24 AM Location is on it"
+APP IN FRONT AFTER THE TAP: Settings
+TEST ERROR HELP-TAP-CHAT: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
 
 HELP-TAP-CHAT-AFTER: Bob taps "I'm OK now" (HELP over); Alice taps a chat notification from Bob
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
@@ -119,24 +120,24 @@ TEST ERROR HELP-TAP-CHAT-AFTER: the notification tap did not bring FIDUNIO to th
 HELP-TAP-CHAT-FIRST: FIDUNIO asleep in the background; Bob sends HELP; Alice taps the CHAT notification first (FIDUNIO has not seen the HELP yet)
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
 APP IN FRONT AFTER THE TAP: FIDUNIO
-AS EXPECTED HELP-TAP-CHAT-FIRST — observed: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: red HELP screen; ["08:24:51 server HELP check: helping 1, sending 0","08:24:51 opened from notification","08:26:07 server HELP check: helping 0, sending 0"]
+DIFFERENT HELP-TAP-CHAT-FIRST — observed: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: chat; ["10:12:41 server HELP check: helping 0, sending 0"]
 
 HELP-CUT-CHAT: Your iPad's case: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the regular CHAT notification
-DATABASE STOPPED ANSWERING (pid 12129)
+DATABASE STOPPED ANSWERING (pid 12198)
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
-APP IN FRONT AFTER THE TAP: Settings
+APP IN FRONT AFTER THE TAP: FIDUNIO
 DATABASE ANSWERS AGAIN
-TEST ERROR HELP-CUT-CHAT: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
+AS EXPECTED HELP-CUT-CHAT — observed: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]; screen while the database was not answering: the regular chat
 
 HELP-CUT-ALARM: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later
-DATABASE STOPPED ANSWERING (pid 12129)
+DATABASE STOPPED ANSWERING (pid 12198)
 NOTIFICATION TAP: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
-APP IN FRONT AFTER THE TAP: Settings
+APP IN FRONT AFTER THE TAP: FIDUNIO
 DATABASE ANSWERS AGAIN
-TEST ERROR HELP-CUT-ALARM: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]
+AS EXPECTED HELP-CUT-ALARM — observed: tapped where the banner shows (201,95) with the Settings app in front; in front before: ["Settings","Settings",""]; while the database was not answering: messages; after it answered: the red HELP screen (after 1 s); HELP trace ["10:13:51 server HELP check: helping 0, sending 0","10:14:06 notify status failed","10:14:09 HELP contact of 1","10:14:49 server HELP check: helping 0, sending 0","10:15:04 notify status failed","10:15:12 HELP contact of 1"]
 
 HELP-REACH: Alice's Settings → HELP with Bob chosen; Bob's notifications not confirmed, then Bob turns them on (from his phone)
-DIFFERENT HELP-REACH — observed: before: "Simulator Bob can't hear HELP yet."; after: "Simulator Bob can't hear HELP yet."
+AS EXPECTED HELP-REACH — observed: before: "Simulator Bob can't hear HELP yet."; after: "no warning"
 
 HELP-SIGNOUT: Settings: Sign Out button
 AS EXPECTED HELP-SIGNOUT — observed: Sign Out shown: true; Protect/Test removed: true
