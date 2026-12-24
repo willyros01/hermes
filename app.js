@@ -968,11 +968,19 @@ function peerMarksKey(){
   for(const [uid,p] of Object.entries(peerProfiles||{}))parts.push(uid+":"+(safePictureUrl(p?.photoURL)?String(p.photoURL).length+String(p.photoURL).slice(-12):"")+":"+(fidunioFeatures.presence&&presenceIsOnline(p)?1:0));
   return parts.sort().join("|");
 }
+function chatHeaderStatusMarkup(c){return peerIsOnline(c)?'<span class="secure presence-online">● Online</span>':`<span class="secure">● ${c.cloud?"Cloud":isGroup(c)?`${c.members.length} members • Secure`:"Secure"}</span>`;}
+/* A background redraw keeps the open chat's header as it is, so the header's status line is put right here. */
+function patchChatHeaderStatus(){
+  const c=state.route==="chat"?currentConversation():null,el=document.querySelector(".chat-header-title .secure");
+  if(!c||!el)return;
+  const wrap=document.createElement("div");wrap.innerHTML=chatHeaderStatusMarkup(c);
+  const next=wrap.firstElementChild;if(next&&next.outerHTML!==el.outerHTML)el.replaceWith(next);
+}
 function refreshPeerMarks(){
   const key=peerMarksKey();
   if(key===presenceShownKey)return;
   presenceShownKey=key;
-  if(state.unlocked&&(state.route==="messages"||state.route==="chat"))render({background:true});
+  if(state.unlocked&&(state.route==="messages"||state.route==="chat")){render({background:true});patchChatHeaderStatus();}
 }
 /* Someone who stops writing drops to offline by itself: look again every 30 s. */
 setInterval(()=>{if(fidunioFeatures.presence&&document.visibilityState==="visible")refreshPeerMarks();},30000);
@@ -2182,7 +2190,7 @@ function renderChat(){
         <button class="back-btn icon-2d" id="backBtn" aria-label="Back">${icon2d("back",23)}</button>
         <div class="chat-header-title">
           <strong id="activeChatName">${esc(c.name)}</strong>
-          ${peerIsOnline(c)?'<span class="secure presence-online">● Online</span>':`<span class="secure">● ${c.cloud?"Cloud":isGroup(c)?`${c.members.length} members • Secure`:"Secure"}</span>`}
+          ${chatHeaderStatusMarkup(c)}
         </div>
         ${(isGroup(c)||c?.cloud)?`<button class="icon-btn icon-2d" id="infoBtn" aria-label="Info">${icon2d("info",23)}</button>`:`<span class="topbar-spacer"></span>`}
         ${isWideLayout()?"":mainSignOutMarkup()}
