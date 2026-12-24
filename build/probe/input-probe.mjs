@@ -241,8 +241,8 @@ if(process.env.PROBE_DEVICE==='ipad'){
       return{alerts:alerts.length,groups:groups.length,groupMsgs,chats};
     });
     fs.writeFileSync(path.join(out,'ipad-help-first-four.txt'),JSON.stringify({chosen,saved,screen:t,page:all,popups,warnings:warns,trace:tr,server},null,1));
-    const bad=/fail|error|denied|could not|couldn't|unavailable|permission|database/i;
-    const ok=/Saved/.test(saved)&&chosen.length===4&&/HELP is sent/.test(t)&&!bad.test(t)&&!popups.length&&server.alerts===1&&server.groups>=1&&server.groupMsgs>0&&server.chats.every(n=>n>0);
+    const bad=/fail|error|denied|could not|couldn't|unavailable|permission|database|not sent|not reached/i;
+    const ok=saved.trim()==='Saved.'&&chosen.length===4&&/HELP is sent/.test(t)&&!bad.test(t)&&!popups.length&&server.alerts===1&&server.groups>=1&&server.groupMsgs>0&&server.chats.every(n=>n>0);
     if(await present('#helpOk'))await d.press('#helpOk').catch(()=>{});
     return{ok,observed:`chosen: ${JSON.stringify(chosen)}; save: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,140)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; app warnings: ${warns.length?JSON.stringify(warns.slice(-5)):'none'}; server: alert for all 4: ${server.alerts}, HELP group: ${server.groups} with ${server.groupMsgs} message(s), new chats (messages each): ${JSON.stringify(server.chats)}`,shots:[s1,s2]};
   });
@@ -661,9 +661,9 @@ if(label==='fix'){
     fs.writeFileSync(path.join(out,'help-first-no-chat.txt'),JSON.stringify({screen:t,popups,errors:errs,trace:tr},null,1));
     const s=await shot('help-first-no-chat');
     const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open'&&(a.helperUids||[]).includes(carolUid));
-    const badText=/fail|error|denied|could not|couldn't|unavailable|permission|database/i;
+    const badText=/fail|error|denied|could not|couldn't|unavailable|permission|database|not sent|not reached/i;
     const screenBad=badText.test(t);
-    const ok=/HELP is sent/.test(t)&&mine.length===1&&serverMsgs>0&&!popups.length&&!screenBad;
+    const ok=String(saved).trim()==='Saved.'&&/HELP is sent/.test(t)&&mine.length===1&&serverMsgs>0&&!popups.length&&!screenBad;
     /* Close it so the next checks start clean: I'm OK now, then untick Carol. */
     if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
     /* Clean-up (24 Dec, fortified): up to 3 tries to reopen Settings and untick Carol; a page still settling after
@@ -714,7 +714,7 @@ if(label==='fix'){
     const s=await shot('help-first-group');
     const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open'&&(a.helperUids||[]).includes(carolUid)&&(a.helperUids||[]).includes(ownerUid));
     const screenBad=/fail|error|denied|could not|couldn't|unavailable|permission|database/i.test(t);
-    const ok=/HELP is sent/.test(t)&&mine.length===1&&groupMsgs>0&&!popups.length&&!screenBad;
+    const ok=String(saved).trim()==='Saved.'&&/HELP is sent/.test(t)&&mine.length===1&&groupMsgs>0&&!popups.length&&!screenBad;
     if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
     await toSettings();
     if(!(await present('.help-helper')))await realTap('#helpChoose');
@@ -815,7 +815,7 @@ if(label==='fix'){
     const t=await js('document.querySelector(".help-shell")?.innerText||""');const s=await shot('help-sent');
     const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open');
     alertId=mine[0]?.id||'';
-    const ok=/HELP is sent/.test(t)&&/Bob/.test(t)&&/being called/.test(t)&&await present('#helpChatText')&&await present('#helpOk')&&!!alertId&&mine[0].helperUids.join()===bobUid;
+    const ok=String(saved).trim()==='Saved.'&&/HELP is sent/.test(t)&&/Bob/.test(t)&&/being called/.test(t)&&await present('#helpChatText')&&await present('#helpOk')&&!!alertId&&mine[0].helperUids.join()===bobUid;
     return{ok,observed:`screen: "${t.replace(/\s+/g,' ').slice(0,120)}"; location prompts answered: ${allowed.join(', ')||'none shown'}; server: ${alertId?'open alert for Bob':'NO alert'}`,shots:[s]};
   });
 
