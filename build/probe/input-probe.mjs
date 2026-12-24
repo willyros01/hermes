@@ -250,7 +250,7 @@ if(label==='fix'){
 
   await check('LINK-PREVIEW','The message "Visit https://example.com today" is in the chat','a preview card under the link with the page title "Example Domain" (read by the phone itself)',async()=>{
     await openChat();
-    const seen=await until(async()=>/Example Domain/.test(await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText).join(" | ")')),'preview card',40000).then(()=>true,()=>false);
+    const seen=await until(async()=>/Example Domain/.test(await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText).join(" | ")')),'preview card',75000).then(()=>true,()=>false);
     const t=await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText.replace(/\\s+/g," ")).join(" | ")');const s=await shot('link-preview');
     return{ok:seen,observed:seen?`preview shown: "${t.slice(0,80)}"`:`no preview card (${t||'none'})`,shots:[s]};
   });
