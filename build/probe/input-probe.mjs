@@ -262,15 +262,19 @@ if(label==='fix'){
     if(!(await present('#modalEdit'))){const s=await shot('edit-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Edit button in the message sheet',shots:[s]};}
     await tapAt(await screenPoint('#modalEdit'));await until(()=>present('#editMessageBox'),'edit box',10000);
     const prefilled=await js('document.querySelector("#editMessageBox").value');
-    await d.fill('#editMessageBox','Edited 202');await sleep(500);await tapAt(await screenPoint('#editMessageSave'));
+    await d.fill('#editMessageBox','Edited 202');await sleep(500);
+    const saveVisible=await js('(()=>{const b=document.querySelector("#editMessageSave").getBoundingClientRect();const v=window.visualViewport;return b.bottom<=(v?v.height:innerHeight)&&b.top>=0})()');
+    await tapAt(await screenPoint('#editMessageSave'));
     await until(async()=>!(await present('#editMessageBox')),'edit saved',20000).catch(()=>{});
+    const editMsg=await js('document.querySelector("#editMessageMsg")?.textContent||""');
+    if(await present('#editMessageBox'))await js('document.querySelector(".modal-backdrop #modalCancel")?.click();true');
     await until(async()=>/Edited 202/.test(await js('document.querySelector("#chatArea")?.innerText||""')),'edited text',20000).catch(()=>{});
     const chat=await js('document.querySelector("#chatArea")?.innerText||""');const s=await shot('edit-done');
     const after=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
     const edited=after.find(a=>a.editedAt&&before.some(b=>b.id===a.id&&b.ciphertext!==a.ciphertext));
     const plain=JSON.stringify(after).includes('Edited 202');
     const ok=prefilled==='Edit me 101'&&/Edited 202/.test(chat)&&!/Edit me 101/.test(chat)&&/Edited/.test(chat)&&!!edited&&!plain;
-    return{ok,observed:`box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; server: ${edited?'new encrypted text + edit time':'NOT changed'}; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
+    return{ok:ok&&saveVisible,observed:`Save button visible above the keyboard: ${saveVisible}; message under the box: "${editMsg}"; box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; server: ${edited?'new encrypted text + edit time':'NOT changed'}; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
   });
 
   await check('ONLINE','Bob opens FIDUNIO (his phone writes "online"); a little later he leaves it (writes "away")','green dot on Bob and "Online" in the chat header while he is online; both gone when he leaves; Alice\'s own phone tells the server she is online',async()=>{
@@ -307,6 +311,7 @@ if(label==='fix'){
 
   await check('PROFILE-PICTURE','Settings → Profile: tap "Choose picture", pick a wide photo, then Save Profile; Bob also has a picture','the photo is fitted into the round picture at once; after Save the server keeps a small picture (no web link typed); Bob\'s picture shows in the chat list',async()=>{
     const toList=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    await js('document.querySelector(".modal-backdrop #modalCancel")?.click();true');await sleep(800);
     await toList();await d.press((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');
     await until(()=>present('#profilePictureChoose'),'Choose picture button',30000);
     const noUrlBox=!(await present('#profilePhoto'));
@@ -315,6 +320,7 @@ if(label==='fix'){
     await tapAt(await screenPoint('#profilePictureChoose'));
     await until(()=>present('#profilePicturePreview img'),'fitted picture',15000).catch(()=>{});
     const fitted=await js('(()=>{const i=document.querySelector("#profilePicturePreview img");return i?{w:i.naturalWidth,h:i.naturalHeight,src:i.src.slice(0,23)}:null})()');
+    const picNote=await js('document.querySelector("#profilePictureNote")?.textContent||""');
     const s1=await shot('profile-picture-fitted');
     await tapAt(await screenPoint('#saveProfileBtn'));
     await until(async()=>/Profile updated|warning/.test(await js('document.querySelector("#profileNote")?.innerText||""')),'saved',20000).catch(()=>{});
@@ -324,7 +330,7 @@ if(label==='fix'){
     await toList();
     const bobPic=await until(()=>present('.conversation-open .avatar-img'),'Bob picture in list',15000).then(()=>true,()=>false);const s2=await shot('profile-picture-list');
     const ok=noUrlBox&&fitted&&fitted.w===fitted.h&&/^data:image\/jpeg/.test(photo)&&photo.length<60000&&/Profile updated/.test(note)&&bobPic;
-    return{ok,observed:`no web-link box: ${noUrlBox}; fitted picture: ${fitted?fitted.w+'x'+fitted.h:'none'}; save: "${note.trim()}"; server picture: ${photo?photo.slice(0,23)+'… '+photo.length+' characters':'none'}; Bob's picture in the list: ${bobPic}`,shots:[s1,s2]};
+    return{ok,observed:`no web-link box: ${noUrlBox}; fitted picture: ${fitted?fitted.w+'x'+fitted.h:'none'} ("${picNote}"); save: "${note.trim()}"; server picture: ${photo?photo.slice(0,23)+'… '+photo.length+' characters':'none'}; Bob's picture in the list: ${bobPic}`,shots:[s1,s2]};
   });
   await openChat();
 }
@@ -667,9 +673,10 @@ if(label==='fix'){
     await d.fill('#helpChatText','Help chat 7731');await hideKeyboard();await sleep(800);await realTap('#helpChatSend');
     let after=before;const endT=Date.now()+20000;while(Date.now()<endT&&after<=before){await sleep(1000);after=await serverCount();}
     log(`HELP-WRITE server messages before ${before}, after ${after}`);
+    const writeErrs=await js('JSON.stringify((window.__probeErrors||[]).slice(-6))').catch(()=>'[]');log('HELP-WRITE app warnings: '+writeErrs);
     await until(async()=>/Help chat 7731/.test(await js('document.querySelector("#helpChatLog")?.innerText||""')),'message in HELP conversation',30000).catch(()=>{});
     const t=await js('document.querySelector("#helpChatLog")?.innerText||""');const s=await shot('help-chat-on-screen');
-    return{ok:/Help chat 7731/.test(t)&&!(await present('#messageBox'))&&after>before&&!/Help chat 7731[^\n]*Not sent/.test(t)&&!/fidunioAttachment/.test(t),observed:`conversation on HELP screen: ${t.replace(/\s+/g,' ').slice(-160)}; reached the server: ${after>before?'yes':'NO'} (${before}→${after})`,shots:[s]};
+    return{ok:/Help chat 7731/.test(t)&&!(await present('#messageBox'))&&after>before&&!/Help chat 7731[^\n]*Not sent/.test(t)&&!/fidunioAttachment/.test(t),observed:`conversation on HELP screen: ${t.replace(/\s+/g,' ').slice(-160)}; reached the server: ${after>before?'yes':'NO'} (${before}→${after}); app warnings: ${after>before?'-':writeErrs}`,shots:[s]};
   });
 
   await check('HELP-COMING-SEEN','Alice starts typing "draft 88" (not sent); Bob answers "I\'m coming" (from his phone)','green "Simulator Bob is coming" on the same screen; the conversation and the unsent "draft 88" are still there',async()=>{
