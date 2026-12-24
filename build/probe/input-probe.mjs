@@ -59,7 +59,8 @@ const hideKeyboard=async()=>{await js('(()=>{document.activeElement&&document.ac
 function iosFindPasteNear(p){for(let dy=8;dy<=60;dy+=6)for(let dx=-30;dx<=120;dx+=10){try{const el=JSON.parse(idb('ui','describe-point',String(p.left+dx),String(p.bottom+dy),'--json'));if(/^Paste$/.test(iosLabel(el)))return{x:p.left+dx,y:p.bottom+dy};}catch{}}return null;}
 async function longPressAt(p,ms=1300){if(android)adb('shell','input','swipe',String(p.x),String(p.y),String(p.x),String(p.y),String(ms));else idb('ui','tap',String(p.x),String(p.y),'--duration',String(ms/1000));await sleep(1600);}
 async function tapAt(p){if(android)adb('shell','input','tap',String(p.x),String(p.y));else idb('ui','tap',String(p.x),String(p.y));await sleep(1200);}
-const openChat=async()=>{if(await present('#messageBox'))return;await js('(()=>{const r=[...document.querySelectorAll(".conversation-open,.group-list-row")][0];r&&r.click();return !!r})()');await until(()=>present('#messageBox'),'chat reopened',20000);};
+/* Opens the chat with Simulator Bob (other chats, e.g. the first-HELP chat with Carol, may be listed first). */
+const openChat=async()=>{if(await present('#messageBox')&&/Bob/.test(await js('document.querySelector("#activeChatName")?.textContent||""')))return;if(await present('#messageBox')&&await present('#backBtn')){await js('document.querySelector("#backBtn").click();true');await sleep(1500);}await js('(()=>{const rows=[...document.querySelectorAll(".conversation-open,.group-list-row")];const r=rows.find(x=>/Bob/.test(x.textContent))||rows[0];r&&r.click();return !!r})()');await until(()=>present('#messageBox'),'chat reopened',20000);};
 /* ---- sign in and open a direct chat with Simulator Bob ---- */
 log(`FIDUNIO input probe — ${platform} — ${label}`);
 d.reinstall(APP,artifact);d.launch(APP);
@@ -76,6 +77,15 @@ if(!android){/* Same warm-up the iPhone simulator suite uses before Join (local 
 await d.fill('#inviteCode',fixture.inviteToken);await d.fill('#joinName',fixture.alice.name);
 await d.fill('#joinEmail',fixture.alice.email);await d.fill('#joinPassword',fixture.alice.password);
 for(let i=0;i<6;i++)await d.fill(`#joinPinHost .pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);
+/* 1.1.89 (owner 23 Dec): Edit message and the Online mark are switched on from the database (system/features).
+ * The test database uses the new rules (firestore.next.rules) and the switch is ON for the fix branch. */
+const {initializeTestEnvironment:initEnv89}=await import('@firebase/rules-unit-testing');
+const fs89=await import('firebase/firestore');
+const env89=await initEnv89({projectId:fixture.project,firestore:{host:'127.0.0.1',port:8080}});
+const admin89=async fn=>{let v;await env89.withSecurityRulesDisabled(async c=>{v=await fn(c.firestore());});return v;};
+const bob89=fixture.peers.find(p=>p.label==='Bob').uid;
+const bobDb89=env89.authenticatedContext(bob89).firestore();
+if(label==='fix')await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{messageEdit:true,presence:true,editWindowMinutes:0}));
 await d.press('#redeemBtn');
 try{await until(async()=>await present('#newBtn')||await present('#tabletNewBtn'),'Messages screen',150000);}catch(e){await shot('join-stuck');log('screen: '+String(await d.appText().catch(x=>x.message)).replace(/\s+/g,' ').slice(0,500));throw e;}
 log('signed in');
@@ -231,6 +241,93 @@ if(label==='fix')await check('LINK','Send "Visit https://example.com today", tap
   }finally{d.launch(APP);await sleep(4000);if(!android)d.disconnect?.();await unlockIfLocked();}
   return{ok:asked&&stayed&&!!outside,observed:`asked first: ${asked}; Cancel stayed in chat: ${stayed}; after Open: ${outside||'still in FIDUNIO'}`,shots:[s1,s2].filter(Boolean)};
 });
+
+/* ================= 1.1.89 (owner 23 Dec 2026) ================= */
+if(label==='fix'){
+  let alice89='';
+  try{const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/'+fixture.project+'/accounts:query',{method:'POST',headers:{authorization:'Bearer owner','content-type':'application/json'},body:'{}'});const v=await r.json();alice89=(v.userInfo||[]).find(u=>u.email===fixture.alice.email)?.localId||'';}catch{}
+  const dm89=()=>'dm_'+[alice89,bob89].sort().join('_');
+
+  await check('LINK-PREVIEW','The message "Visit https://example.com today" is in the chat','a preview card under the link with the page title "Example Domain" (read by the phone itself)',async()=>{
+    await openChat();
+    const seen=await until(async()=>/Example Domain/.test(await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText).join(" | ")')),'preview card',40000).then(()=>true,()=>false);
+    const t=await js('[...document.querySelectorAll("#chatArea .link-preview")].map(x=>x.innerText.replace(/\\s+/g," ")).join(" | ")');const s=await shot('link-preview');
+    return{ok:seen,observed:seen?`preview shown: "${t.slice(0,80)}"`:`no preview card (${t||'none'})`,shots:[s]};
+  });
+
+  await check('EDIT','Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save','the message now reads "Edited 202" with the word "Edited"; the server has the new encrypted text (still encrypted, no plain text)',async()=>{
+    await openChat();await sendText('Edit me 101');await hideKeyboard();await sleep(1500);
+    const before=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
+    for(let i=0;i<2&&!(await present('#pendingMessageTitle'));i++){const p=await screenPoint('Edit me 101');if(!p)throw new Error('message not on screen');await longPressAt(p);}
+    if(!(await present('#modalEdit'))){const s=await shot('edit-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Edit button in the message sheet',shots:[s]};}
+    await tapAt(await screenPoint('#modalEdit'));await until(()=>present('#editMessageBox'),'edit box',10000);
+    const prefilled=await js('document.querySelector("#editMessageBox").value');
+    await d.fill('#editMessageBox','Edited 202');await sleep(500);await tapAt(await screenPoint('#editMessageSave'));
+    await until(async()=>!(await present('#editMessageBox')),'edit saved',20000).catch(()=>{});
+    await until(async()=>/Edited 202/.test(await js('document.querySelector("#chatArea")?.innerText||""')),'edited text',20000).catch(()=>{});
+    const chat=await js('document.querySelector("#chatArea")?.innerText||""');const s=await shot('edit-done');
+    const after=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
+    const edited=after.find(a=>a.editedAt&&before.some(b=>b.id===a.id&&b.ciphertext!==a.ciphertext));
+    const plain=JSON.stringify(after).includes('Edited 202');
+    const ok=prefilled==='Edit me 101'&&/Edited 202/.test(chat)&&!/Edit me 101/.test(chat)&&/Edited/.test(chat)&&!!edited&&!plain;
+    return{ok,observed:`box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; server: ${edited?'new encrypted text + edit time':'NOT changed'}; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
+  });
+
+  await check('ONLINE','Bob opens FIDUNIO (his phone writes "online"); a little later he leaves it (writes "away")','green dot on Bob and "Online" in the chat header while he is online; both gone when he leaves; Alice\'s own phone tells the server she is online',async()=>{
+    await openChat();
+    await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});
+    const on=await until(async()=>/Online/.test(await js('document.querySelector(".chat-header-title")?.innerText||""')),'Online in header',20000).then(()=>true,()=>false);
+    const s1=await shot('online-on');
+    await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'away',presenceAt:fs89.serverTimestamp()});
+    const off=await until(async()=>!/Online/.test(await js('document.querySelector(".chat-header-title")?.innerText||""')),'Online gone',20000).then(()=>true,()=>false);
+    const s2=await shot('online-off');
+    const mine=await admin89(async db=>(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()?.presenceState||'none');
+    await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});
+    const toList=async()=>{for(let i=0;i<3&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    await toList();
+    const dot=await until(()=>present('.presence-dot'),'dot in the list',15000).then(()=>true,()=>false);const s3=await shot('online-list');
+    await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'away',presenceAt:fs89.serverTimestamp()});
+    await openChat();
+    return{ok:on&&off&&dot&&mine==='online',observed:`header "Online" when Bob is online: ${on}; gone when he leaves: ${off}; green dot in the list: ${dot}; Alice's own mark on the server: ${mine}`,shots:[s1,s2,s3]};
+  });
+
+  /* Owner list: "Settings page still moving when first opened, so an early tap can miss". Measure it. */
+  await check('SETTINGS-STEADY','Open Settings and touch nothing; measure where the buttons are at 0.3, 1, 2, 4 and 8 seconds','the buttons stay in place (moved less than 5 points) once Settings shows',async()=>{
+    const toList=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    await toList();
+    await js('window.__probeTops=[];true');
+    await d.press((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');
+    const t0=Date.now();const marks=[300,1000,2000,4000,8000];const tops=[];
+    for(const m of marks){const wait=m-(Date.now()-t0);if(wait>0)await sleep(wait);tops.push(await js('(()=>{const e=document.querySelector("#saveProfileBtn")||document.querySelector("#helpChoose");if(!e)return null;return Math.round(e.getBoundingClientRect().top+(window.scrollY||0))})()'));}
+    const seen=tops.filter(x=>x!==null);const s=await shot('settings-steady');
+    const firstSeenAt=marks[tops.findIndex(x=>x!==null)];
+    const moved=seen.length?Math.max(...seen)-Math.min(...seen):999;
+    return{ok:seen.length>=3&&moved<5,observed:`button position (points) at ${marks.map(m=>m/1000+' s').join(', ')}: ${tops.map(x=>x===null?'not yet':x).join(', ')}; first shown at ${firstSeenAt!==undefined?firstSeenAt/1000+' s':'never'}; moved ${moved} points`,shots:[s]};
+  });
+
+  await check('PROFILE-PICTURE','Settings → Profile: tap "Choose picture", pick a wide photo, then Save Profile; Bob also has a picture','the photo is fitted into the round picture at once; after Save the server keeps a small picture (no web link typed); Bob\'s picture shows in the chat list',async()=>{
+    const toList=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    await toList();await d.press((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');
+    await until(()=>present('#profilePictureChoose'),'Choose picture button',30000);
+    const noUrlBox=!(await present('#profilePhoto'));
+    /* The phone's own photo picker is a system screen; the test hands FIDUNIO a 1200x600 photo the same way it arrives. */
+    await js(`(()=>{const orig=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){if(this.type==="file"){HTMLInputElement.prototype.click=orig;const c=document.createElement("canvas");c.width=1200;c.height=600;const x=c.getContext("2d");x.fillStyle="#d22";x.fillRect(0,0,600,600);x.fillStyle="#22d";x.fillRect(600,0,600,600);c.toBlob(b=>{const f=new File([b],"wide.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);this.files=dt.files;this.dispatchEvent(new Event("change"));},"image/png");return;}return orig.call(this);};return true})()`);
+    await tapAt(await screenPoint('#profilePictureChoose'));
+    await until(()=>present('#profilePicturePreview img'),'fitted picture',15000).catch(()=>{});
+    const fitted=await js('(()=>{const i=document.querySelector("#profilePicturePreview img");return i?{w:i.naturalWidth,h:i.naturalHeight,src:i.src.slice(0,23)}:null})()');
+    const s1=await shot('profile-picture-fitted');
+    await tapAt(await screenPoint('#saveProfileBtn'));
+    await until(async()=>/Profile updated|warning/.test(await js('document.querySelector("#profileNote")?.innerText||""')),'saved',20000).catch(()=>{});
+    const note=await js('document.querySelector("#profileNote")?.innerText||""');
+    const photo=await admin89(async db=>(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()?.photoURL||'');
+    await admin89(async db=>fs89.updateDoc(fs89.doc(db,'users',bob89),{photoURL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='}));
+    await toList();
+    const bobPic=await until(()=>present('.conversation-open .avatar-img'),'Bob picture in list',15000).then(()=>true,()=>false);const s2=await shot('profile-picture-list');
+    const ok=noUrlBox&&fitted&&fitted.w===fitted.h&&/^data:image\/jpeg/.test(photo)&&photo.length<60000&&/Profile updated/.test(note)&&bobPic;
+    return{ok,observed:`no web-link box: ${noUrlBox}; fitted picture: ${fitted?fitted.w+'x'+fitted.h:'none'}; save: "${note.trim()}"; server picture: ${photo?photo.slice(0,23)+'… '+photo.length+' characters':'none'}; Bob's picture in the list: ${bobPic}`,shots:[s1,s2]};
+  });
+  await openChat();
+}
 
 /* 2. PASTE text into the message box with the phone's own Paste menu. */
 await check('PASTE','Press and hold the message box, tap the phone\'s Paste','the copied text appears in the message box',async()=>{
@@ -429,6 +526,47 @@ if(label==='fix'){
     if(k2){await setBox(`.help-helpers label:nth-child(${k2}) input`,false);await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});}
     await toMessages();
     return{ok,observed:`settings: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,160)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; warnings/errors in the app: ${errs.length?JSON.stringify(errs.slice(-6)):'none'}; server: alert ${mine.length?'open for Carol':'MISSING'}, HELP message in new chat: ${serverMsgs>0?'yes':'NO'}`,shots:[s]};
+  });
+
+  /* Same, with TWO HELP contacts who never chatted with Alice (Carol and Simulator Owner): HELP then uses a new HELP group. */
+  const ownerUid=fixture.peers.find(p=>p.label==='Owner').uid;
+  await check('HELP-FIRST-GROUP','First HELP to TWO contacts who never chatted with Alice (Carol and Simulator Owner): choose both, Save, hold HELP 3 s','"HELP is sent", no error message anywhere; the server has the alert for both and the HELP message in a new HELP group',async()=>{
+    await toSettings();
+    if(!(await present('.help-helper')))await realTap('#helpChoose');
+    await until(()=>present('.help-helper'),'contacts list',15000);
+    for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(!k)return{ok:false,observed:who+' is not in the HELP contacts list',shots:[await shot('help-group-missing')]};await setBox(`.help-helpers label:nth-child(${k}) input`,true);}
+    await realTap('#helpSave');
+    await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);
+    const saved=await js('document.querySelector("#helpSettingsMsg").textContent');
+    await toMessages();await until(()=>present('#helpFab'),'HELP bar',20000);
+    await js('(()=>{window.__probePopups=[];window.alert=m=>{window.__probePopups.push(String(m));};window.__probeErrors=[];const w=console.warn,e=console.error;const keep=(k,args)=>{try{window.__probeErrors.push(k+": "+args.map(x=>x&&x.message?x.message+(x.code?" ("+x.code+")":""):String(x)).join(" ").slice(0,300));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
+    await realTap('#helpFab');await until(()=>present('#helpHold'),'HELP screen',15000);
+    const p=await screenPoint('#helpHold');await longPressAt(p,3000);
+    await allowLocation(8000);
+    await until(()=>present('#helpOk'),'HELP is sent',30000).catch(()=>{});
+    let groupMsgs=0,gid='';const endT=Date.now()+40000;
+    while(Date.now()<endT){
+      const g=await admin(async db=>(await getDocs(collection(db,'groups'))).docs.map(x=>({id:x.id,...x.data()})).find(x=>(x.memberUids||[]).includes(aliceUid)&&(x.memberUids||[]).includes(carolUid)&&(x.memberUids||[]).includes(ownerUid))).catch(()=>null);
+      if(g){gid=g.id;groupMsgs=await admin(async db=>(await getDocs(collection(db,'groups',g.id,'messages'))).size).catch(()=>0);if(groupMsgs>0)break;}
+      await sleep(1000);}
+    await sleep(4000);
+    const t=await js('document.querySelector(".help-shell")?.innerText||""');
+    const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
+    const errs=await js('JSON.stringify(window.__probeErrors||[])').then(JSON.parse).catch(()=>[]);
+    const tr=await js('JSON.stringify(globalThis.FIDUNIO_HELP_TRACE||[])').catch(()=>'');
+    fs.writeFileSync(path.join(out,'help-first-group.txt'),JSON.stringify({screen:t,popups,errors:errs,trace:tr},null,1));
+    const s=await shot('help-first-group');
+    const mine=(await alertsFor()).filter(a=>a.senderUid===aliceUid&&a.state==='open'&&(a.helperUids||[]).includes(carolUid)&&(a.helperUids||[]).includes(ownerUid));
+    const screenBad=/fail|error|denied|could not|couldn't|unavailable|permission|database/i.test(t);
+    const ok=/HELP is sent/.test(t)&&mine.length===1&&groupMsgs>0&&!popups.length&&!screenBad;
+    if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
+    await toSettings();
+    if(!(await present('.help-helper')))await realTap('#helpChoose');
+    await until(()=>present('.help-helper'),'contacts list',15000);
+    for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(k)await setBox(`.help-helpers label:nth-child(${k}) input`,false);}
+    await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});
+    await toMessages();
+    return{ok,observed:`settings: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,160)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; warnings/errors in the app: ${errs.length?JSON.stringify(errs.slice(-6)):'none'}; server: alert ${mine.length?'open for both':'MISSING'}, HELP group: ${gid?'made':'NOT made'}, HELP message in it: ${groupMsgs>0?'yes':'NO'}`,shots:[s]};
   });
 
   /* ---- KISS HELP (1.1.83): Choose → tick → Save; red HELP bar; hold 2 s; red "HELP is sent";
