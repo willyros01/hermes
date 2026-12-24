@@ -10,12 +10,24 @@ on:
       - 'build/probe/**'
       - '.github/workflows/input-probe.yml'
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac queue for iPhone/iPad (macos-15, macos-26 or xcode-27)
+        default: ''
+      pair:
+        description: Twin-queue pair id (same for both twin runs)
+        default: ''
+
+# 24 Dec (owner): the same test is sent to three Mac queues at once (macos-15, macos-26, xcode-27); the first
+# iPhone/iPad job to get a Mac claims the set and cancels the other waiting runs.
+run-name: Simulator test ${{ inputs.mac }} ${{ inputs.pair }}
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: fidunio-input-probe
+  group: fidunio-input-probe-${{ inputs.mac || 'push' }}
   cancel-in-progress: true
 
 jobs:
@@ -132,9 +144,39 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios) }}
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 85
     steps:
+      - name: Claim this test (twin Mac queues)
+        if: inputs.pair != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          PAIR: ${{ inputs.pair }}
+        run: |
+          set -Eeuo pipefail
+          # An older Mac type (macos-15) may lack the newer iPhone tools: then it steps aside without claiming.
+          MAJ=0; for x in /Applications/Xcode*.app; do v="$(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo 0)"; m="${v%%.*}"; case "$m" in ''|*[!0-9]*) m=0;; esac; if [ "$m" -gt "$MAJ" ]; then MAJ="$m"; fi; done
+          echo "Newest Xcode on this Mac: $MAJ"
+          if [ "$MAJ" -lt 26 ]; then
+            echo "This Mac type lacks Xcode 26 or newer; the other queues take this test. This run stops here."
+            gh run cancel "$GITHUB_RUN_ID" -R "$R"; sleep 120; exit 1
+          fi
+          REF="tags/probe-claim-$PAIR"
+          # The claim is a tag: GitHub creates a given tag name only once, so only one run can own it.
+          owner(){ t="$(gh api "repos/$R/git/ref/$REF" -q .object.sha 2>/dev/null)" || return 0; gh api "repos/$R/git/tags/$t" -q .message 2>/dev/null | tr -d '[:space:]'; }
+          T="$(gh api "repos/$R/git/tags" -f tag="probe-claim-$PAIR" -f message="$GITHUB_RUN_ID" -f object="$GITHUB_SHA" -f type=commit -q .sha || true)"
+          [ -n "$T" ] && { gh api "repos/$R/git/refs" -f ref="refs/$REF" -f sha="$T" >/dev/null 2>&1 || true; }
+          O="$(owner || true)"
+          if [ "$O" != "$GITHUB_RUN_ID" ]; then
+            echo "Another queue (run ${O:-unknown}) got a Mac first and runs this test, or the claim could not be read. This run stops here."
+            gh run cancel "$GITHUB_RUN_ID" -R "$R"; sleep 120; exit 1
+          fi
+          echo "This run got a Mac first and runs the test."
+          for id in $(gh run list -R "$R" -w input-probe.yml -L 20 --json databaseId,displayTitle,status \
+              -q ".[]|select(.displayTitle|endswith(\" $PAIR\"))|select(.status!=\"completed\")|.databaseId"); do
+            [ "$id" = "$GITHUB_RUN_ID" ] || { echo "Cancelling the other waiting run $id."; gh run cancel "$id" -R "$R" || true; }
+          done
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -199,7 +241,7 @@ jobs:
           echo "$(date -u +%FT%TZ)" > "$RUNNER_TEMP/probe-start"
           PROBE_DEVICE="${{ matrix.device || 'iphone' }}" bash build/probe/run.sh ios out-probe "$APP" ${{ matrix.label }}
       - name: Save the iPhone app's crash report (if any)
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p out-probe
           ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -20 > out-probe/crash-list.txt || true
@@ -207,10 +249,10 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'process == "App"' 2>/dev/null | grep -iE "firebase|fatal|crash|error|exception|terminat|assert|App Check|messaging" | head -300 > out-probe/app-log.txt || true
           wc -l out-probe/app-log.txt out-probe/crash-list.txt || true
       - name: Result in plain words
-        if: always()
+        if: ${{ !cancelled() }}
         run: node build/probe/plain-summary.mjs out-probe ${{ matrix.device == 'ipad' && 'iPad' || 'iPhone' }}
       - name: Publish evidence to the probe-evidence branch
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           set -Eeuo pipefail
           test -d out-probe || exit 0
@@ -225,7 +267,7 @@ jobs:
             git add -A && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "[skip ci] probe evidence run ${{ github.run_id }} ios ${{ matrix.label }}" || true
             git push -q origin HEAD:probe-evidence && break; sleep $((i*3))
           done
-      - if: always()
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: probe-ios-${{ matrix.label }}${{ matrix.device }}
