@@ -26,10 +26,16 @@ async function shot(name){await sleep(700);const f=String(++n).padStart(2,'0')+'
 const js=(s)=>d.js(s);
 const present=(s)=>js(`!!document.querySelector(${JSON.stringify(s)})`);
 async function until(fn,what,ms=60000){const end=Date.now()+ms;let last='';while(Date.now()<end){try{if(await fn())return;}catch(e){last=e.message;}await sleep(1000);}throw new Error('timed out: '+what+(last?' — '+last:''));}
+/* 24 Dec: every check also records any Outbox/decrypt warning FIDUNIO wrote while it ran, so a hidden failure
+ * (a message that can never be sent) shows up next to the check that caused it. */
+const WARN_HOOK='(()=>{if(window.__allWarnOn)return true;window.__allWarnOn=1;window.__allWarn=[];const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__allWarn.push(new Date().toISOString().slice(11,19)+" "+k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,220));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()';
+async function hiddenWarnings(){try{return await js('(()=>{const a=(window.__allWarn||[]).filter(x=>/outbox|decrypt/i.test(x));window.__allWarn=[];return JSON.stringify(a)})()').then(JSON.parse);}catch{return [];}}
 async function check(id,what,expected,fn){
+  try{await js(WARN_HOOK);await hiddenWarnings();}catch{}
   log(`\n${id}: ${what}`);
   try{const r=await fn();results.push({id,what,expected,...r});log(`${r.ok?'AS EXPECTED':'DIFFERENT'} ${id} — observed: ${r.observed}`);}
   catch(e){results.push({id,what,expected,ok:false,observed:'TEST ERROR: '+String(e.message).slice(0,400)});log('TEST ERROR '+id+': '+e.message);try{await shot(id+'-error');}catch{}}
+  const hw=await hiddenWarnings();if(hw.length)log(`  Outbox warnings during ${id}: ${JSON.stringify(hw.slice(0,4))}${hw.length>4?` (+${hw.length-4} more)`:''}`);
 }
 
 /* ---- native touch helpers ---- */
@@ -412,14 +418,27 @@ await check('PASTE','Press and hold the message box, tap the phone\'s Paste','th
 
 /* 3. STICKER / pasted picture: the paste carries an image file. Real keyboard
  * stickers need a real phone; this checks FIDUNIO's handling of that paste. */
-await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone sticker sends)','FIDUNIO sends it as a photo',async()=>{
+await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone sticker sends)','FIDUNIO sends it as a photo, and it really reaches the other person: it shows "Sent" and is on the server',async()=>{
+  /* 24 Dec (owner): a bubble alone is not proof. The picture must reach the server, and nothing may fail on the way. */
+  let me='';try{const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/'+fixture.project+'/accounts:query',{method:'POST',headers:{authorization:'Bearer owner','content-type':'application/json'},body:'{}'});const v=await r.json();me=(v.userInfo||[]).find(u=>u.email===fixture.alice.email)?.localId||'';}catch{}
+  const dmP='dm_'+[me,bob89].sort().join('_');
+  const serverCount=async()=>admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dmP,'messages'))).size).catch(()=>-1);
+  const serverBefore=await serverCount();
+  await js('(()=>{window.__picWarn=[];const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__picWarn.push(k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,200));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
   const before=await js('document.querySelectorAll("#chatArea .msg-row").length');
   await js(`(()=>{const b=atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const f=new File([u],"image.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);const box=document.querySelector("#messageBox");box.focus();box.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}));return true})()`);
-  await sleep(6000);
-  const after=await js('document.querySelectorAll("#chatArea .msg-row").length');
-  const text=await js('[...document.querySelectorAll("#chatArea .msg-row")].slice(-1)[0]?.innerText||""');
+  let after=before,text='',serverAfter=serverBefore;const endP=Date.now()+45000;
+  while(Date.now()<endP){
+    await sleep(2000);
+    after=await js('document.querySelectorAll("#chatArea .msg-row").length');
+    text=await js('[...document.querySelectorAll("#chatArea .msg-row")].slice(-1)[0]?.innerText||""');
+    serverAfter=await serverCount();
+    if(after>before&&/\bSent\b|\bRead\b/.test(text)&&serverAfter>serverBefore)break;
+  }
+  const warns=await js('JSON.stringify((window.__picWarn||[]).filter(x=>/outbox|decrypt|attach|upload|fail/i.test(x)).slice(-6))').then(JSON.parse).catch(()=>[]);
   const s=await shot('picture-paste');
-  return{ok:after>before,observed:after>before?`a new message appeared (${text.replace(/\s+/g,' ').slice(0,60)})`:'nothing was sent',shots:[s]};
+  const shown=after>before,sent=/\bSent\b|\bRead\b/.test(text),onServer=serverAfter>serverBefore;
+  return{ok:shown&&sent&&onServer&&!warns.length,observed:`bubble shown: ${shown} (${text.replace(/\s+/g,' ').slice(0,60)}); shows Sent: ${sent}; on the server: ${onServer} (${serverBefore} → ${serverAfter} messages); warnings in the app: ${warns.length?JSON.stringify(warns):'none'}`,shots:[s]};
 });
 if(android){
   await check('KEYBOARD-GIF','A GIF handed over by the keyboard (fix branch: native hand-over event)','FIDUNIO sends it as a photo',async()=>{
@@ -578,12 +597,21 @@ if(label==='fix'){
     const ok=/HELP is sent/.test(t)&&mine.length===1&&serverMsgs>0&&!popups.length&&!screenBad;
     /* Close it so the next checks start clean: I'm OK now, then untick Carol. */
     if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
-    await toSettings();
-    if(!(await present('.help-helper')))await realTap('#helpChoose');
-    await until(()=>present('.help-helper'),'contacts list',15000);
-    const k2=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Carol/.test(l.textContent))+1');
-    if(k2){await setBox(`.help-helpers label:nth-child(${k2}) input`,false);await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});}
+    /* Clean-up (24 Dec, fortified): up to 3 tries to reopen Settings and untick Carol; a page still settling after
+     * "I'm OK now" made the single try miss. A clean-up that still fails is reported, never hidden. */
+    let cleaned=false,cleanWhy='';
+    for(let i=0;i<3&&!cleaned;i++){
+      try{
+        await sleep(2000);await toSettings();
+        if(!(await present('.help-helper')))await realTap('#helpChoose');
+        await until(()=>present('.help-helper'),'contacts list',15000);
+        const k2=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Carol/.test(l.textContent))+1');
+        if(k2){await setBox(`.help-helpers label:nth-child(${k2}) input`,false);await realTap('#helpSave');await until(async()=>/Saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);}
+        cleaned=true;
+      }catch(e){cleanWhy=e.message;await shot('help-first-cleanup-try-'+(i+1)).catch(()=>{});}
+    }
     await toMessages();
+    if(!cleaned)return{ok:false,observed:'the HELP itself: '+(ok?'went out correctly':'NOT right')+`; afterwards Carol could not be unticked in Settings (3 tries): ${cleanWhy}`,shots:[s]};
     return{ok,observed:`settings: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,160)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; warnings/errors in the app: ${errs.length?JSON.stringify(errs.slice(-6)):'none'}; server: alert ${mine.length?'open for Carol':'MISSING'}, HELP message in new chat: ${serverMsgs>0?'yes':'NO'}`,shots:[s]};
   });
 
