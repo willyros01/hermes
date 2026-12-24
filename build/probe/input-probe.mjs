@@ -4,6 +4,7 @@
  * adb input (Android) and idb (iPhone). Each check prints EXPECTED vs OBSERVED.
  *   usage: node build/probe/input-probe.mjs android|ios OUT APP LABEL */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 
@@ -349,6 +350,10 @@ if(label==='fix'){
 
   await check('EDIT','Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save','the message now reads "Edited 202" with the word "Edited" (no extra bubble); the server has ONE new encrypted message (the edit, readable by older versions) and the original untouched; no plain text on the server',async()=>{
     await openChat();await sendText('Edit me 101');await hideKeyboard();await sleep(1500);
+    /* 24 Dec (Xcode 27 run): earlier messages were still on their way when the server was first counted, so they were
+     * taken for edit copies (4 instead of 1). Count only once every message in the chat shows Sent (max 40 s). */
+    await until(async()=>!/\b(Sending|Queued|Waiting)\b/.test(await js('document.querySelector("#chatArea")?.innerText||""'))&&/Edit me 101[\s\S]*Sent/.test(await js('document.querySelector("#chatArea")?.innerText||""')),'all messages sent before the edit',40000).catch(()=>{});
+    await sleep(1500);
     const before=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
     for(let i=0;i<2&&!(await present('#pendingMessageTitle'));i++){const p=await screenPoint('Edit me 101');if(!p)throw new Error('message not on screen');await longPressAt(p);}
     if(!(await present('#modalEdit'))){const s=await shot('edit-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Edit button in the message sheet',shots:[s]};}
@@ -936,11 +941,28 @@ if(label==='fix'){
      * Now, like a person who waits for the banner: picture of the screen, then a tap on the banner's height band
      * (70, 95, 120 points) at 1.5, 2.5, 3.5 and 5 s, stopping as soon as FIDUNIO is in front. The proof stays the same:
      * the Settings app was in front (no FIDUNIO icon anywhere), so only FIDUNIO's notification can bring FIDUNIO up. */
-    const tries=[[1500,95],[2500,70],[3500,120],[5000,95],[6500,95],[8000,70]];const t0=Date.now();const tapped=[];let inFront='';
+    /* 24 Dec (fortified, Xcode 27): the first banner can take longer than 8 s to appear, and taps before it appears
+     * hit nothing. Now: watch the banner band of the screen (below the clock) every 0.7 s for up to 25 s; tap as soon
+     * as it changes (the banner is there), then retry the band heights. Falls back to the timed taps if the screen
+     * pictures cannot be compared. */
+    const band=f=>{try{const o=f+'.band.png';execFileSync('sips',['--cropToHeightWidth','240','1100','--cropOffset','170','50',f,'--out',o],{stdio:'ignore'});return createHash('md5').update(fs.readFileSync(o)).digest('hex');}catch{return'';}};
+    const t0=Date.now();const tapped=[];let inFront='';
+    const base=path.join(out,`banner-${pushN}-base.png`);try{d.shot(base);}catch{}
+    const baseHash=band(base);let seenAt=-1;
+    if(baseHash){
+      for(let k=0;Date.now()-t0<25000;k++){
+        const f=path.join(out,`banner-${pushN}-w${k}.png`);try{d.shot(f);}catch{}
+        const h=band(f);try{if(h===baseHash)fs.unlinkSync(f);}catch{}
+        if(h&&h!==baseHash){seenAt=Date.now()-t0;break;}
+        await sleep(700);
+      }
+    }
+    const tries=seenAt>=0?[[0,95],[0,70],[0,120]]:[[1500,95],[2500,70],[3500,120],[5000,95],[6500,95],[8000,70]];
+    if(seenAt>=0)tapped.push(`banner seen after ${(seenAt/1000).toFixed(1)} s`);
     for(const [at,y] of tries){
       const wait=at-(Date.now()-t0);if(wait>0)await sleep(wait);
-      try{d.shot(path.join(out,`banner-${pushN}-${at}ms.png`));}catch{}
-      idb('ui','tap',String(x),String(y));tapped.push(`${(at/1000)} s at height ${y}`);
+      try{d.shot(path.join(out,`banner-${pushN}-${at||'seen'}-${y}.png`));}catch{}
+      idb('ui','tap',String(x),String(y));tapped.push(`${seenAt>=0?'tap':(at/1000)+' s'} at height ${y}`);
       await sleep(1200);inFront=appInFront();
       if(/FIDUNIO/i.test(inFront))break;
     }
