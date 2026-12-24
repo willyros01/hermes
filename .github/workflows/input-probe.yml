@@ -17,6 +17,9 @@ on:
       pair:
         description: Twin-queue pair id (same for both twin runs)
         default: ''
+      platforms:
+        description: Optional list instead of build/probe/PLATFORMS (e.g. android-fix)
+        default: ''
 
 # 24 Dec (owner): the same test is sent to three Mac queues at once (macos-15, macos-26, xcode-27); the first
 # iPhone/iPad job to get a Mac claims the set and cancels the other waiting runs.
@@ -44,6 +47,7 @@ jobs:
         run: |
           # PLATFORMS lines: android-released android-fix ios-released ios-fix
           P="$(cat build/probe/PLATFORMS 2>/dev/null || echo 'android-released android-fix ios-released ios-fix')"
+          [ -n "${{ inputs.platforms }}" ] && P="${{ inputs.platforms }}"
           mk(){ out="["; sep=""; for l in released fix; do case " $P " in *" $1-$l "*) r=$2; [ $l = fix ] && r=$3; out="$out$sep{\"label\":\"$l\",\"ref\":\"$r\"}"; sep=",";; esac; done; echo "$out]"; }
           echo "android=$(mk android Android fix/dec24-android)" >> "$GITHUB_OUTPUT"
           IOS="$(mk ios ios fix/dec24-ios)"
