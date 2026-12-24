@@ -1,36 +1,36 @@
-12-24 06:23:38.596 W/Capacitor/Console( 2412): File: https://localhost/account-guard.js - Line 21 - Msg: FIDUNIO account guard could not verify account state FirebaseError: [code=permission-denied]: 
-12-24 06:23:44.645 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
-12-24 06:23:44.646 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
-12-24 06:23:44.646 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
-12-24 06:23:44.647 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
-12-24 06:23:44.647 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
-12-24 06:23:44.775 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
-12-24 06:23:44.807 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
-12-24 06:23:45.886 I/Capacitor/Console( 2412): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
-12-24 06:25:08.382 I/Capacitor/Console( 2412): File:  - Line 333 - Msg: {"status":200,"headers":{"Age":"13191","allow":"GET, HEAD","alt-svc":"h3=\":443\"; ma=86400","cf-cache-status":"HIT","CF-RAY":"a6ed86ec69439e86-ATL","Connection":"keep-alive","Content-Type":"text/html; charset=utf-8","Date":"Thu, 24 Dec 2026 06:25:08 GMT","last-modified":"Tue, 22 Dec 2026 17:31:19 GMT","Server":"cloudflare","Transfer-Encoding":"chunked","X-Android-Received-Millis":"1798093508354","X-Android-Response-Source":"NETWORK 200","X-Android-Selected-Protocol":"http/1.1","X-Android-Sent-Millis":"1798093508342"},"url":"https://example.com/","data":"<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>"}
-12-24 06:39:21.207 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
-12-24 06:39:21.212 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
-12-24 06:39:21.212 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
-12-24 06:39:21.212 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
-12-24 06:39:21.216 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
-12-24 06:39:21.637 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
-12-24 06:39:21.641 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
-12-24 06:39:22.903 I/Capacitor/Console( 7712): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
-12-24 06:39:47.156 I/Capacitor/Console( 7712): File:  - Line 333 - Msg: {"actionId":"tap","notification":{"id":"probe-1","data":{"alertId":"iJqhtuLaKYbMYyVtKLJr","kind":"alert","type":"help-alert","notificationBody":"HELP"}}}
-12-24 06:40:23.240 I/Capacitor/Console( 7712): File:  - Line 333 - Msg: {"status":200,"headers":{"Age":"14105","allow":"GET, HEAD","alt-svc":"h3=\":443\"; ma=86400","cf-cache-status":"HIT","CF-RAY":"a6ed9d3fa851bfd4-ATL","Connection":"keep-alive","Content-Type":"text/html; charset=utf-8","Date":"Thu, 24 Dec 2026 06:40:22 GMT","last-modified":"Tue, 22 Dec 2026 17:31:19 GMT","Server":"cloudflare","Transfer-Encoding":"chunked","X-Android-Received-Millis":"1798094422808","X-Android-Response-Source":"NETWORK 200","X-Android-Selected-Protocol":"http/1.1","X-Android-Sent-Millis":"1798094422793"},"url":"https://example.com/","data":"<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>"}
-12-24 06:42:06.912 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
-12-24 06:42:06.930 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
-12-24 06:42:06.931 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
-12-24 06:42:06.931 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
-12-24 06:42:06.932 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
-12-24 06:42:06.993 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
-12-24 06:42:07.016 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
-12-24 06:42:08.307 I/Capacitor/Console( 8393): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
-12-24 06:42:19.928 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
-12-24 06:42:19.934 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
-12-24 06:42:19.972 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
-12-24 06:42:19.972 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
-12-24 06:42:19.973 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
-12-24 06:42:20.063 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
-12-24 06:42:20.075 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
-12-24 06:42:21.492 I/Capacitor/Console( 8577): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
+12-24 07:22:28.830 W/Capacitor/Console( 2424): File: https://localhost/account-guard.js - Line 21 - Msg: FIDUNIO account guard could not verify account state FirebaseError: [code=permission-denied]: 
+12-24 07:22:35.156 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
+12-24 07:22:35.158 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
+12-24 07:22:35.158 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
+12-24 07:22:35.158 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
+12-24 07:22:35.159 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
+12-24 07:22:36.001 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
+12-24 07:22:36.074 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
+12-24 07:22:36.660 I/Capacitor/Console( 2424): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
+12-24 07:24:02.378 I/Capacitor/Console( 2424): File:  - Line 333 - Msg: {"status":200,"headers":{"Age":"6","allow":"GET, HEAD","alt-svc":"h3=\":443\"; ma=86400","cf-cache-status":"HIT","CF-RAY":"a6eddd33fc2f81f7-IAD","Connection":"keep-alive","Content-Type":"text/html; charset=utf-8","Date":"Thu, 24 Dec 2026 07:24:02 GMT","last-modified":"Tue, 22 Dec 2026 17:31:19 GMT","Server":"cloudflare","Transfer-Encoding":"chunked","X-Android-Received-Millis":"1798097042348","X-Android-Response-Source":"NETWORK 200","X-Android-Selected-Protocol":"http/1.1","X-Android-Sent-Millis":"1798097042322"},"url":"https://example.com/","data":"<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>"}
+12-24 07:38:04.145 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
+12-24 07:38:04.147 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
+12-24 07:38:04.147 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
+12-24 07:38:04.148 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
+12-24 07:38:04.194 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
+12-24 07:38:04.355 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
+12-24 07:38:05.350 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
+12-24 07:38:05.923 I/Capacitor/Console( 7720): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
+12-24 07:38:24.700 I/Capacitor/Console( 7720): File:  - Line 333 - Msg: {"actionId":"tap","notification":{"id":"probe-1","data":{"alertId":"S2uRD7cMAV4kqH8lVA1X","kind":"alert","type":"help-alert","notificationBody":"HELP"}}}
+12-24 07:39:00.928 I/Capacitor/Console( 7720): File:  - Line 333 - Msg: {"status":200,"headers":{"Age":"4","allow":"GET, HEAD","alt-svc":"h3=\":443\"; ma=86400","cf-cache-status":"HIT","CF-RAY":"a6edf31fc93f81f7-IAD","Connection":"keep-alive","Content-Type":"text/html; charset=utf-8","Date":"Thu, 24 Dec 2026 07:39:00 GMT","last-modified":"Tue, 22 Dec 2026 17:31:19 GMT","Server":"cloudflare","Transfer-Encoding":"chunked","X-Android-Received-Millis":"1798097940231","X-Android-Response-Source":"NETWORK 200","X-Android-Selected-Protocol":"http/1.1","X-Android-Sent-Millis":"1798097940220"},"url":"https://example.com/","data":"<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>"}
+12-24 07:40:43.617 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
+12-24 07:40:43.619 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
+12-24 07:40:43.665 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
+12-24 07:40:43.665 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
+12-24 07:40:43.666 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
+12-24 07:40:44.674 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
+12-24 07:40:44.680 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
+12-24 07:40:45.139 I/Capacitor/Console( 8407): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
+12-24 07:40:56.806 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: notification upkeep
+12-24 07:40:56.807 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: conversations
+12-24 07:40:56.808 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: blocked users
+12-24 07:40:56.817 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: groups
+12-24 07:40:56.832 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: HELP
+12-24 07:40:57.841 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: activation
+12-24 07:40:57.950 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: publish E2EE key
+12-24 07:40:58.492 I/Capacitor/Console( 8594): File: https://localhost/app.js - Line 1535 - Msg: FIDUNIO start-up step: features
