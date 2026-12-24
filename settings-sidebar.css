@@ -82,3 +82,6 @@
 #fidunioAbuseAdminCard.abuse-attention #abuseSummary{color:#C62828;font-weight:800;font-size:18px}
 .fidunio-settings-nav-btn.abuse-attention{color:#C62828;font-weight:800}
 .fidunio-settings-nav-btn.abuse-attention .fidunio-settings-nav-icon{background:#C62828;color:#fff;border-radius:50%}
+/* Profile picture buttons (owner, 4 Dec): large, in one row that wraps. */
+.profile-picture-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 6px}
+.profile-picture-actions button{min-height:44px;padding:8px 14px;font-size:16px}

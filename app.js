@@ -32,8 +32,13 @@ import {
   deleteCloudGroupMessageForEveryone,
   deleteCloudMyMessagesForEveryone,
   deleteCloudConversationForEveryone,
-  setCloudMessageReaction
+  setCloudMessageReaction,
+  readFidunioFeatures,
+  writeMyPresence,
+  editCloudEncryptedDirectMessage
 } from "./firebase.js";
+import {editAccountGroupMessage} from "./e2ee-account-group-service.js";
+import {createPresenceOwner,presenceIsOnline} from "./presence-owner.js";
 import {
   LOCK_TIMEOUTS,
   getLocalSecurityStatus,
@@ -54,7 +59,8 @@ import { queueGroupTextForApp,flushGroupOutboxForApp,openGroupForApp,refreshGrou
 import {createGroupMessageStreamLifecycle} from "./group-message-stream-lifecycle.js";
 import {MESSAGE_REACTION_CHOICES,summarizeMessageReactions,listMessageReactionAuthors,applyMessageReactionIntent} from "./message-reaction-policy.js";
 import {encodeGroupReplyDescriptor,parseGroupReplyDescriptor} from "./group-reply-policy.js";
-import {linkifyMessageText} from "./message-link-policy.js";
+import {linkifyMessageText,firstWebLink,parseLinkPreviewHtml,linkPreviewMarkup} from "./message-link-policy.js";
+import {readLinkPage,linkPagesReadable} from "./link-preview-platform-adapter.js";
 import {createHelpOwner,parseHelpCard,renderHelpCardBubble,helpPreview,HELP_GROUP_PREFIX} from "./help-owner.js";
 
 const MESSAGE_DELETE_FOR_EVERYONE_ENABLED=true;
@@ -79,6 +85,17 @@ import {activateVerifiedAccountVault} from "./account-vault-activation.js";
 import {isNativeIOSRuntime} from "./platform-runtime.js";
 import {installBackGesture} from "./back-platform-adapter.js";
 import {subscribePlatformBackgroundMessages} from "./background-platform-adapter.js";
+/* Features from the database and the "online" mark (owner, 23 Dec) — declared before anything can draw. */
+const FEATURES_OFF=Object.freeze({messageEdit:false,presence:false,editWindowMinutes:0});
+let fidunioFeatures={...FEATURES_OFF};
+let peerProfiles={};
+let presenceShownKey="";
+const presenceOwner=createPresenceOwner({
+  write:writeMyPresence,
+  isActive:()=>document.visibilityState==="visible"&&!!state.unlocked&&!!firebaseUser,
+  onDenied:()=>console.info("FIDUNIO online mark: not switched on in the database yet"),
+  log:m=>console.info("FIDUNIO "+m)
+});
 
 /* FIDUNIO single-authority local lock integration */
 const app = document.querySelector("#app");
@@ -241,6 +258,7 @@ function lockLocalApp(reason="manual"){
   unlockError="";
   unlockPinFallbackVisible=false;
   render();
+  void presenceOwner.visibilityChanged();
 }
 /* Android Back swipe/key (2026-11-24). Runs the same control a tap would:
  * close an open pop-up first, then the screen's own Back/Close control.
@@ -268,6 +286,7 @@ function unlockLocalApp(){
   render();
   void requestAppActivation("unlock");
   helpOwner.afterUnlock();
+  void presenceOwner.visibilityChanged();
 }
 function setUnlockTransitionStatus(message){
   const button=document.querySelector("#localPinUnlockBtn")||document.querySelector("#deviceUnlockBtn");
@@ -936,11 +955,44 @@ function beginCloudGroupSubscription(){
   cloudGroupSyncPending=true;
   cloudGroupUnsub=subscribeMyGroups(firebaseUser.uid,(rows,meta={})=>{cloudGroupSyncPending=false;cloudGroupSubscriptionError="";reconcileCloudGroupSnapshot(rows,meta);if(meta.fromCache!==true&&meta.hasPendingWrites!==true)ensureActiveCloudMessageSubscription(false);persistSoon();if(state.route==="messages"||state.route==="chat"||state.route==="groupInfo")render({background:true});},err=>{cloudGroupSyncPending=false;cloudGroupSubscriptionError=err?.message||String(err);if(state.route==="messages"||state.route==="chat"||state.route==="groupInfo")render({background:true});});
 }
+/* Profile pictures and the "online" mark (owner, 4 and 23 Dec). Both come from the same live profile documents
+ * the display names already use (no extra listeners). The screen is redrawn only when what it shows changes. */
+let featuresQueue=Promise.resolve();
+function loadFidunioFeaturesSerial(uid){const run=()=>loadFidunioFeatures(uid,()=>firebaseUser?.uid===uid);featuresQueue=featuresQueue.then(run,run);return featuresQueue;}
+async function loadFidunioFeatures(uid,still=()=>true){
+  const next=await readFidunioFeatures();
+  if(!still())return;
+  fidunioFeatures=next;
+  if(next.presence)await presenceOwner.start(uid);else if(presenceOwner.enabled)await presenceOwner.stop();
+  presenceShownKey="";refreshPeerMarks();
+}
+function peerProfileFor(c){return c&&c.type!=="group"&&!c.cloudGroup&&c.peerUid?peerProfiles[String(c.peerUid)]||null:null;}
+function peerIsOnline(c){return fidunioFeatures.presence&&presenceIsOnline(peerProfileFor(c));}
+function safePictureUrl(u){u=String(u||"");return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u)||/^https:\/\/[^\s"'<>]+$/i.test(u)?u:"";}
+function avatarInner(c,fallbackName){
+  const pic=safePictureUrl(peerProfileFor(c)?.photoURL);
+  const face=pic?`<img class="avatar-img" src="${esc(pic)}" alt="">`:initials(fallbackName||c?.name||"FIDUNIO");
+  return face+(peerIsOnline(c)?'<span class="presence-dot" role="img" aria-label="Online"></span>':"");
+}
+function peerMarksKey(){
+  const parts=[];
+  for(const [uid,p] of Object.entries(peerProfiles||{}))parts.push(uid+":"+(safePictureUrl(p?.photoURL)?String(p.photoURL).length+String(p.photoURL).slice(-12):"")+":"+(fidunioFeatures.presence&&presenceIsOnline(p)?1:0));
+  return parts.sort().join("|");
+}
+function refreshPeerMarks(){
+  const key=peerMarksKey();
+  if(key===presenceShownKey)return;
+  presenceShownKey=key;
+  if(state.unlocked&&(state.route==="messages"||state.route==="chat"))render({background:true});
+}
+/* Someone who stops writing drops to offline by itself: look again every 30 s. */
+setInterval(()=>{if(fidunioFeatures.presence&&document.visibilityState==="visible")refreshPeerMarks();},30000);
 function stopPeerDisplayNameSubscription(){
   try{peerDisplayNameUnsub();}catch{}
   peerDisplayNameUnsub=()=>{};
   peerDisplayNameKey="";
   peerDisplayNames={};
+  peerProfiles={};
 }
 function syncPeerDisplayNameSubscription(rows){
   const uids=[...new Set((rows||[]).map(r=>r?.peerUid).filter(Boolean))].sort();
@@ -957,7 +1009,7 @@ function syncPeerDisplayNameSubscription(rows){
       if(name&&c.name!==name){c.name=name;changed=true;}
     }
     if(changed){persistSoon();if(state.route==="messages"||state.route==="chat")render({background:true});}
-  },err=>console.warn("FIDUNIO peer display-name sync unavailable",err));
+  },err=>console.warn("FIDUNIO peer display-name sync unavailable",err),profiles=>{peerProfiles=profiles||{};refreshPeerMarks();});
 }
 function stopCloudMessageSubscription(){
   if(cloudMessageUnsub){ cloudMessageUnsub(); cloudMessageUnsub=null; }
@@ -1331,7 +1383,9 @@ function beginCloudMessageSubscription(conversationId,{force=false}={}){
           // permit only recipient receipt fields to change. Reuse the already
           // authenticated plaintext for known IDs and decrypt only newly arrived
           // (or previously unavailable) rows.
-          if(prior?.cloud&&prior.text&&!prior.text.startsWith("[Encrypted message"))text=prior.text;
+          /* An edited message (owner, 23 Dec) carries a new editedAt: decrypt it again. */
+          const editedMs=typeof m.editedAt?.toMillis==="function"?m.editedAt.toMillis():0;
+          if(prior?.cloud&&prior.text&&!prior.text.startsWith("[Encrypted message")&&Number(prior.editedAtMs||0)===editedMs)text=prior.text;
           else try{text=await decryptAccountDirectMessage({uid:firebaseUser.uid,peerUid:c.peerUid,conversationId,messageId:m.id,row:m});}
           catch{text="[Encrypted message — account encryption unavailable]";}
         }else if(m.e2ee){
@@ -1339,7 +1393,7 @@ function beginCloudMessageSubscription(conversationId,{force=false}={}){
           else text="[Encrypted message — key unavailable]";
         }
         if(m.e2ee!==3)text="[Warning: This older message is not protected by current E2EE v3] "+text;
-        remote.push({id:m.id,mine:m.senderUid===firebaseUser.uid,sender:m.senderName||"",text,time:m.timeLabel||"",createdAt:m.createdAt?.toDate?.()||m.createdAt||null,state:m.state||"sent",cloud:true,e2ee:!!m.e2ee,senderDeviceId:m.senderDeviceId||null,disappearAfterSeconds:m.disappearAfterSeconds??null,disappearingPurgeVersion:m.disappearingPurgeVersion??null,reactions:m.reactions&&typeof m.reactions==="object"?m.reactions:{}});
+        remote.push({id:m.id,mine:m.senderUid===firebaseUser.uid,sender:m.senderName||"",text,time:m.timeLabel||"",createdAt:m.createdAt?.toDate?.()||m.createdAt||null,state:m.state||"sent",cloud:true,e2ee:!!m.e2ee,editedAtMs:typeof m.editedAt?.toMillis==="function"?m.editedAt.toMillis():0,senderDeviceId:m.senderDeviceId||null,disappearAfterSeconds:m.disappearAfterSeconds??null,disappearingPurgeVersion:m.disappearingPurgeVersion??null,reactions:m.reactions&&typeof m.reactions==="object"?m.reactions:{}});
       }
 
       // A keyed notification row is a non-authoritative merge and cannot
@@ -1513,9 +1567,13 @@ async function handleSignedIn(user,generation){
   if(getAccountE2EELifecycleState().manager.state!=="READY")await startupStep("account E2EE identity lookup",()=>bindAuthenticatedAccountE2EE(user.uid));
   if(!still())return;
   await startupStep("publish E2EE key",()=>publishMyE2EEKey());
+  if(!still())return;
+  await startupStep("features",()=>loadFidunioFeaturesSerial(user.uid));
 }
 async function handleSignedOut(){
   helpOwner.stop();
+  await presenceOwner.stop().catch(()=>{});
+  fidunioFeatures={...FEATURES_OFF};peerProfiles={};presenceShownKey="";
   stopNotificationRegistrationMaintenance();
   composerStateByConversation.clear();
   optimisticOutgoingProjection.reset();
@@ -1702,7 +1760,7 @@ function drawTabletConversationList(term=""){
     .map(c=>`
       <div class="tablet-conversation-shell">
         <button class="tablet-conversation conversation-open ${String(c.id)===String(state.selectedId)?"active":""}" data-id="${esc(c.id)}">
-          <div class="avatar ${c.type==="group"?"group-avatar":""}">${initials(c.name)}</div>
+          <div class="avatar ${c.type==="group"?"group-avatar":""}">${avatarInner(c,c.name)}</div>
           <div class="tablet-conversation-main">
             <div class="tablet-row-top"><span class="name">${esc(c.name)}</span><span class="meta">${esc(c.time)}</span></div>
             <div class="preview">${c.type==="group"?"Group • ":""}${esc(c.preview)}</div>
@@ -2016,7 +2074,7 @@ function renderMessages(){
     list.innerHTML=rows.length?rows.map(c=>`
         <div class="conversation-row-shell">
           <button class="conversation conversation-open" data-id="${esc(c.id)}">
-            <div class="avatar ${c.type==="group"?"group-avatar":""}">${initials(c.name||"FIDUNIO")}</div>
+            <div class="avatar ${c.type==="group"?"group-avatar":""}">${avatarInner(c,c.name||"FIDUNIO")}</div>
             <div>
               <div class="name">${esc(c.name||"FIDUNIO contact")}</div>
               <div class="preview">${c.type==="group"?"Group • ":""}${esc(c.preview||"")}</div>
@@ -2139,7 +2197,7 @@ function renderChat(){
         <button class="back-btn icon-2d" id="backBtn" aria-label="Back">${icon2d("back",23)}</button>
         <div class="chat-header-title">
           <strong id="activeChatName">${esc(c.name)}</strong>
-          <span class="secure">● ${c.cloud?"Cloud":isGroup(c)?`${c.members.length} members • Secure`:"Secure"}</span>
+          ${peerIsOnline(c)?'<span class="secure presence-online">● Online</span>':`<span class="secure">● ${c.cloud?"Cloud":isGroup(c)?`${c.members.length} members • Secure`:"Secure"}</span>`}
         </div>
         ${(isGroup(c)||c?.cloud)?`<button class="icon-btn icon-2d" id="infoBtn" aria-label="Info">${icon2d("info",23)}</button>`:`<span class="topbar-spacer"></span>`}
         ${isWideLayout()?"":mainSignOutMarkup()}
@@ -2278,6 +2336,58 @@ async function copyTextToClipboard(text){
   let ok=false;try{ok=document.execCommand("copy");}catch{}
   area.remove();return ok;
 }
+/* Link previews (owner, 23 Dec): read by this phone, one page at a time (serialized), kept for this session only.
+ * The FIDUNIO server never sees the link. Web app: plain tappable link (browsers cannot read other sites). */
+const linkPreviews=new Map();let linkPreviewQueue=Promise.resolve();
+function linkPreviewFor(text){
+  const href=firstWebLink(text);if(!href||!linkPagesReadable())return"";
+  const known=linkPreviews.get(href);
+  if(known===undefined){
+    linkPreviews.set(href,"pending");
+    linkPreviewQueue=linkPreviewQueue.then(async()=>{
+      let preview=null;
+      try{const page=await readLinkPage(href);preview=page?parseLinkPreviewHtml(page.html,href):null;}catch{}
+      linkPreviews.set(href,preview);
+      if(preview&&state.unlocked&&(state.route==="chat"||state.route==="help"||state.route==="helpAlert"))render({background:true});
+    });
+    return"";
+  }
+  return known&&known!=="pending"?linkPreviewMarkup(known):"";
+}
+/* Edit own message (owner, 23 Dec 2026). Only plain text that this account sent and the server has; not a photo or
+ * file, a HELP card, a group reply or a disappearing message. Switched on from the database (system/features). */
+function messageEditable(c,m){
+  if(!fidunioFeatures.messageEdit||!m||!m.mine||m.system||!c||!(c.cloud||c.cloudGroup))return false;
+  if(!["sent","delivered","read"].includes(m.state)||m.authoritativeSource===false||Number(m.disappearAfterSeconds)>0)return false;
+  if(directConversationBlockedByMe(c))return false;
+  const text=String(m.text||"");if(!text||text.startsWith("[Encrypted")||text.startsWith("[Warning:"))return false;
+  if(parseHelpCard(text)||parseAttachmentDescriptor(text)||parseGroupReplyDescriptor(text))return false;
+  const minutes=Number(fidunioFeatures.editWindowMinutes)||0;
+  const at=m.createdAt instanceof Date?m.createdAt.getTime():Date.parse(m.createdAt||"")||0;
+  if(minutes>0&&at&&Date.now()-at>minutes*60000)return false;
+  return true;
+}
+/* One edit at a time (serialized). It counts as saved only when the server has the new encrypted text. */
+let messageEditQueue=Promise.resolve();
+function editMessageForApp(c,m,text){
+  const run=async()=>{
+    assertMessageSafety(text);
+    if(!firebaseUser)throw new Error("Sign in first.");
+    if(c.cloudGroup)await editAccountGroupMessage({groupId:String(c.id),messageId:String(m.id),text});
+    else{
+      const envelope=await prepareAccountDirectMessage({uid:firebaseUser.uid,peerUid:c.peerUid,conversationId:String(c.id),messageId:String(m.id),text});
+      await editCloudEncryptedDirectMessage({conversationId:String(c.id),messageId:String(m.id),envelope});
+    }
+    const row=(state.messages[String(c.id)]||state.messages[c.id]||[]).find(x=>String(x.id)===String(m.id));
+    if(row){row.text=text;row.editedAtMs=row.editedAtMs||Date.now();}
+    const last=(state.messages[c.id]||[]).at(-1);if(last&&String(last.id)===String(m.id)){c.preview=messagePreview(text);}
+    await cacheCloudHistory(c.id,state.messages[c.id]||[]).catch(()=>{});
+    await persistState();
+    render({background:true});
+  };
+  const job=messageEditQueue.then(run,run);messageEditQueue=job.catch(()=>{});return job;
+}
+function descriptorOrHelp(text){return !!(parseHelpCard(text)||parseAttachmentDescriptor(text));}
 function renderBubble(m,c){
   if(m.system) return `<div class="day-divider">${esc(m.text)} • ${esc(m.time)}</div>`;
   const label=m.state==="waiting-wifi"?"Waiting for Wi-Fi":m.state==="queued"?"Queued":m.state==="sending"?"Sending":m.state==="sent"?"Sent":
@@ -2288,8 +2398,8 @@ function renderBubble(m,c){
   const reply=helpCard?null:parseGroupReplyDescriptor(m.text);
   const descriptor=reply||helpCard?null:parseAttachmentDescriptor(m.text);
   let messageContent=helpCard?renderHelpCardBubble(helpCard):reply
-    ?`<div style="border-left:3px solid currentColor;padding:5px 8px;margin-bottom:7px;opacity:.82"><strong>${esc(reply.replyToSender)}</strong><div class="small-note">${esc(reply.replyPreview)}</div></div><div class="msg-text">${linkifyMessageText(reply.text)}</div>`
-    :`<div class="msg-text">${linkifyMessageText(m.text)}</div>`;
+    ?`<div style="border-left:3px solid currentColor;padding:5px 8px;margin-bottom:7px;opacity:.82"><strong>${esc(reply.replyToSender)}</strong><div class="small-note">${esc(reply.replyPreview)}</div></div><div class="msg-text">${linkifyMessageText(reply.text)}</div>${linkPreviewFor(reply.text)}`
+    :`<div class="msg-text">${linkifyMessageText(m.text)}</div>${descriptorOrHelp(m.text)?"":linkPreviewFor(m.text)}`;
   if(descriptor){
     const key=attachmentRuntimeKey(c.id,m.id),runtime=attachmentRuntime.get(key);
     if(m.state==="waiting-wifi"){
@@ -2329,7 +2439,7 @@ function renderBubble(m,c){
     ${groupSender?`<div class="sender-label"><span class="sender-name">${esc(groupSender)}</span><span class="sender-time">${esc(displayTime)}</span></div>`:""}
     <div class="bubble">
       ${messageContent}
-      <div class="msg-meta"><span>${esc(m.time)}</span>${m.mine?`<span class="${cls}">${label}</span>`:""}</div>
+      <div class="msg-meta"><span>${esc(m.time)}</span>${m.editedAtMs?'<span class="msg-edited">Edited</span>':""}${m.mine?`<span class="${cls}">${label}</span>`:""}</div>
       ${reactionMarkup}
     </div>
   </div>`;
@@ -2790,6 +2900,9 @@ window.addEventListener("offline",()=>{
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"){recoverForegroundCloudSession();void resumePendingLargeAttachmentSend();}
+  /* The features switch is read again whenever FIDUNIO comes back (one small read), so a change needs no restart. */
+  if(document.visibilityState==="visible"&&firebaseUser?.uid)void loadFidunioFeaturesSerial(firebaseUser.uid);
+  void presenceOwner.visibilityChanged();
 });
 const attachmentNetworkConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
 attachmentNetworkConnection?.addEventListener?.("change",()=>{void resumePendingLargeAttachmentSend();});
@@ -3032,12 +3145,13 @@ function renderModal(){
       :message?.reactions;
     const myReaction=firebaseUser?.uid&&pickerReactions?.[firebaseUser.uid]||"";
     const copyText=messageCopyText(message);
+    const canEdit=messageEditable(conversation,message);
     const reactionButtons=canReact?MESSAGE_REACTION_CHOICES.map(reaction=>`<button class="message-reaction-btn ${myReaction===reaction?"selected":""}" type="button" data-reaction="${reaction}" aria-label="React ${reaction}" aria-pressed="${myReaction===reaction?"true":"false"}">${reaction}</button>`).join(""):"";
     host.innerHTML=`
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pendingMessageTitle">
         <h2 id="pendingMessageTitle">Message actions</h2>
         <p>${isPending?"This message has not completed sending. Delete it and permanently stop future retries?":canReply?"Reply, react, or manage this message below.":"Choose a reaction, or manage this message below."}</p>
-        ${canReply||copyText?`<div class="modal-actions" style="margin-bottom:12px">${canReply?'<button class="modal-confirm" id="modalReply">Reply</button>':""}${copyText?'<button class="modal-confirm" id="modalCopy">Copy</button><button class="modal-confirm" id="modalSelectText">Select Text</button>':""}</div>`:""}
+        ${canReply||copyText||canEdit?`<div class="modal-actions" style="margin-bottom:12px">${canReply?'<button class="modal-confirm" id="modalReply">Reply</button>':""}${canEdit?'<button class="modal-confirm" id="modalEdit">Edit</button>':""}${copyText?'<button class="modal-confirm" id="modalCopy">Copy</button><button class="modal-confirm" id="modalSelectText">Select Text</button>':""}</div>`:""}
         ${canReact?`<section class="message-reaction-section" aria-label="React to message"><div class="message-reaction-title">React</div><div class="message-reaction-picker">${reactionButtons}</div><div class="small-note">Tap your selected reaction again to remove it.</div></section>`:""}
         <div class="modal-actions ${isPending?"":"message-delete-actions"} ${isPending?"":"message-delete-section"}">
           ${isPending?'<button class="modal-delete" id="modalDeletePending">Delete Message</button>':'<button class="modal-delete" id="modalDeleteForMe">Delete for Me</button>'}
@@ -3081,6 +3195,28 @@ function renderModal(){
       };
     };
     const replyBtn=host.querySelector("#modalReply");if(replyBtn)replyBtn.onclick=()=>{state.modal=null;host.remove();beginGroupReply(conversation,message);};
+    /* Edit own message (owner, 23 Dec): one large box with the text, Save / Cancel. */
+    const editBtn=host.querySelector("#modalEdit");if(editBtn)editBtn.onclick=()=>{
+      host.innerHTML=`
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editMessageTitle">
+        <h2 id="editMessageTitle">Edit message</h2>
+        <textarea class="select-text-box" id="editMessageBox" maxlength="4000" aria-label="Message"></textarea>
+        <p class="small-note" id="editMessageMsg" role="status"></p>
+        <div class="modal-actions"><button class="modal-confirm" id="editMessageSave">Save</button><button class="modal-cancel" id="modalCancel">Cancel</button></div>
+      </div>`;
+      const box=host.querySelector("#editMessageBox"),msg=host.querySelector("#editMessageMsg"),save=host.querySelector("#editMessageSave");
+      box.value=String(message.text||"");setTimeout(()=>{try{box.focus();box.setSelectionRange(box.value.length,box.value.length);}catch{}},50);
+      const close=()=>{if(state.modal===modal){state.modal=null;host.remove();render();}};
+      host.querySelector("#modalCancel").onclick=close;
+      save.onclick=async()=>{
+        const next=box.value.trim();
+        if(!next){msg.textContent="The message cannot be empty. To remove it, use Delete.";return;}
+        if(next===String(message.text||"").trim()){close();return;}
+        save.disabled=true;save.textContent="Saving…";msg.textContent="";
+        try{await editMessageForApp(conversation,message,next);close();}
+        catch(err){save.disabled=false;save.textContent="Save";msg.textContent="Not saved. "+(err?.message||"Check the connection and try again.");}
+      };
+    };
     host.querySelectorAll(".message-reaction-btn").forEach(button=>button.onclick=async()=>{
       if(button.disabled)return;
       button.disabled=true;

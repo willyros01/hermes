@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
 import {doc,getDoc,setDoc,updateDoc,serverTimestamp} from "firebase/firestore";
 
-const rules=readFileSync(new URL("./firestore.rules",import.meta.url),"utf8");
+const rules=readFileSync(process.env.RULES_FILE?process.env.RULES_FILE:new URL("./firestore.rules",import.meta.url),"utf8");
 const PROJECT_ID="demo-fidunio-account-message-rules";
 const env=await initializeTestEnvironment({projectId:PROJECT_ID,firestore:{rules}});
 const A="ownerA",B="ownerB",C="ownerC";
