@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# FIDUNIO 1.1.89: switch on "Edit message" and the "Online" mark
+# FIDUNIO 1.1.90: switch on the "Online" mark (green dot / "Online" in the chat header)
 #
-# ONE COMMAND, NO PARAMETERS:   bash edp.txt
+# ONE COMMAND, NO PARAMETERS:   bash onl.txt
+# (Edit message needs no script: it works on every version.)
 #
 # What it does:
 # - switches to fidunio-fef13 and checks the project number
@@ -10,7 +11,7 @@
 # - tests them again here on the test emulator (no live data touched)
 # - writes a rollback script BEFORE changing anything
 # - deploys ONLY the database rules, checks they are live
-# - writes the switch system/features: messageEdit on, presence (online mark) on
+# - writes the switch system/features: presence (online mark) on
 #
 # It does NOT change functions, Storage, IAM, App Check, messages or any user data.
 # Expected output at the end: a SUMMARY box with "SUCCESS". Takes about 5 minutes.
@@ -18,17 +19,17 @@ set -euo pipefail
 
 PROJECT="fidunio-fef13"
 PROJECT_NUMBER_EXPECTED="130339622893"
-MAIN_SHA="72de4d88484f537650c2ac968d4f6b084ccea0b1"
-NEXT_SHA="5dd83615a283071964c52c82606cbc0faa93b804"
-NEXT_RULES_SHA256="4fb94e70e51affeb185e0815e0974d9dbfcf4b5a5dce4894e0ac5979454440fc"
+MAIN_SHA="3045687e32b166fc4b219ada10844026f4b65b67"
+NEXT_SHA="426b6b8b738a2970c564e48fb007963ce6747ed3"
+NEXT_RULES_SHA256="ea0a7a7bcfb385ba3add5d58b56a34e157069ad31806fe11cb83b839d3dbd478"
 REPO="willyros01/hermes"
 RULES_API="https://firebaserules.googleapis.com/v1"
 FS_API="https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents"
-LOG="$HOME/edp.log"
+LOG="$HOME/onl.log"
 : > "$LOG"
 
 say(){ printf '\n==== %s ====\n' "$*" | tee -a "$LOG"; }
-stop(){ echo "STOP: $*" | tee -a "$LOG" >&2; printf '\n############ SUMMARY ############\nFAILED: %s\nNothing after this step was changed.\nFull log: ~/edp.log\n#################################\n' "$*"; exit 1; }
+stop(){ echo "STOP: $*" | tee -a "$LOG" >&2; printf '\n############ SUMMARY ############\nFAILED: %s\nNothing after this step was changed.\nFull log: ~/onl.log\n#################################\n' "$*"; exit 1; }
 for cmd in gcloud curl jq python3 tar npm cmp node sha256sum; do command -v "$cmd" >/dev/null 2>&1 || stop "$cmd is required"; done
 
 say "1/7 FIDUNIO project safety switch"
@@ -40,7 +41,7 @@ NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 echo "PASS: project $PROJECT ($NUMBER)." | tee -a "$LOG"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-BACKUP_DIR="$HOME/fidunio-edp-$STAMP"
+BACKUP_DIR="$HOME/fidunio-onl-$STAMP"
 WORK="$(mktemp -d)"
 mkdir -p "$BACKUP_DIR"
 trap 'rm -rf "$WORK"' EXIT
@@ -60,7 +61,7 @@ sys.stdout.write(f[0]["content"])' > "$1"
 features(){ # $1=true|false  -> writes system/features
   local token body
   token="$(gcloud auth print-access-token)"
-  body="{\"fields\":{\"messageEdit\":{\"booleanValue\":$1},\"presence\":{\"booleanValue\":$1},\"editWindowMinutes\":{\"integerValue\":\"0\"}}}"
+  body="{\"fields\":{\"presence\":{\"booleanValue\":$1}}}"
   curl -fsS -X PATCH -H "Authorization: Bearer $token" -H "Content-Type: application/json" "$FS_API/system/features" -d "$body" >/dev/null
 }
 
@@ -88,7 +89,7 @@ say "4/7 Test the new rules on the test emulator (no live data)"
   cd "$ROOT"
   npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
   firebase emulators:exec --only firestore --project demo-fidunio-next-rules "node firestore-next.rules.test.mjs" >>"$LOG" 2>&1
-) || stop "Emulator test failed (see ~/edp.log)."
+) || stop "Emulator test failed (see ~/onl.log)."
 grep -E "rules checks passed" "$LOG" | tail -1
 echo "PASS: emulator test." | tee -a "$LOG"
 
@@ -97,15 +98,15 @@ cp "$BACKUP_DIR/firestore-before.rules" "$BACKUP_DIR/firestore.rules"
 printf '{\n  "firestore": {\n    "rules": "firestore.rules"\n  }\n}\n' > "$BACKUP_DIR/firebase.json"
 cat > "$BACKUP_DIR/rollback.sh" <<ROLLBACK
 #!/usr/bin/env bash
-# Puts back the database rules from before edp.txt and switches both features off.
+# Puts back the database rules from before onl.txt and switches the online mark off.
 set -euo pipefail
 gcloud config set project "$PROJECT" >/dev/null 2>&1
 [[ "\$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')" == "$PROJECT_NUMBER_EXPECTED" ]] || { echo "STOP: wrong project"; exit 1; }
 T="\$(gcloud auth print-access-token)"
-curl -fsS -X PATCH -H "Authorization: Bearer \$T" -H "Content-Type: application/json" "$FS_API/system/features" -d '{"fields":{"messageEdit":{"booleanValue":false},"presence":{"booleanValue":false},"editWindowMinutes":{"integerValue":"0"}}}' >/dev/null
+curl -fsS -X PATCH -H "Authorization: Bearer \$T" -H "Content-Type: application/json" "$FS_API/system/features" -d '{"fields":{"presence":{"booleanValue":false}}}' >/dev/null
 cd "$BACKUP_DIR"
 firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive
-echo "ROLLBACK COMPLETE: features off, old rules back."
+echo "ROLLBACK COMPLETE: online mark off, old rules back."
 ROLLBACK
 chmod +x "$BACKUP_DIR/rollback.sh"
 echo "Rollback ready: $BACKUP_DIR/rollback.sh" | tee -a "$LOG"
@@ -122,19 +123,18 @@ live_rules "$BACKUP_DIR/firestore-after.rules"
 cmp -s "$BACKUP_DIR/firestore-after.rules" "$ROOT/firestore.next.rules" || stop "Live rules differ from the tested rules. Rollback: bash $BACKUP_DIR/rollback.sh"
 echo "PASS: the new rules are live." | tee -a "$LOG"
 
-say "7/7 Switch on Edit message and the Online mark"
-features true || stop "Could not write the switch. Rules are live but both features stay off. Rollback: bash $BACKUP_DIR/rollback.sh"
+say "7/7 Switch on the Online mark"
+features true || stop "Could not write the switch. Rules are live but the online mark stays off. Rollback: bash $BACKUP_DIR/rollback.sh"
 TOKEN="$(gcloud auth print-access-token)"
-READ="$(curl -fsS -H "Authorization: Bearer $TOKEN" "$FS_API/system/features" | jq -r '[.fields.messageEdit.booleanValue,.fields.presence.booleanValue]|@tsv')"
-[[ "$READ" == $'true\ttrue' ]] || stop "Switch read back as '$READ'."
+READ="$(curl -fsS -H "Authorization: Bearer $TOKEN" "$FS_API/system/features" | jq -r '.fields.presence.booleanValue')"
+[[ "$READ" == "true" ]] || stop "Switch read back as '$READ'."
 echo "PASS: switch is on." | tee -a "$LOG"
 
 clear 2>/dev/null || true
 printf '\n############ SUMMARY ############\n'
 printf 'SUCCESS\n'
 printf 'Database rules: new rules live\n'
-printf 'Edit message:   ON\n'
 printf 'Online mark:    ON\n'
 printf 'Undo:  bash %s/rollback.sh\n' "$BACKUP_DIR"
-printf 'Log:   ~/edp.log\n'
+printf 'Log:   ~/onl.log\n'
 printf '#################################\n'
