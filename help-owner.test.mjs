@@ -34,7 +34,7 @@ assert.match(app,/if\(background&&patchActiveChatProjection\(generation\)\)\{hel
 assert.equal((app.match(/id="helpBarSlot">\$\{helpOwner\.fabMarkup\(\)\}<\/div>/g)||[]).length,2,"phone and iPad both draw the HELP bar in its slot");
 assert.match(owner,/id="helpChatLog"/,"Option A: the conversation is on the big HELP screen");
 assert.ok(!/id="helpWrite"/.test(owner),"Option A: no separate Write a message button");
-assert.match(app,/messages:id=>state\.messages\[String\(id\)\]\|\|\[\]/,"the big screen shows the regular chat's own messages");
+assert.match(app,/messages:id=>projectEditedMessages\(state\.messages\[String\(id\)\]\|\|\[\]\)/,"the big screen shows the regular chat's own messages (with edits shown in place, 1.1.90)");
 assert.match(app,/if\(conversationOnScreen\(conversationId\)\)render\(\{background:true\}\)/,"new messages redraw the big HELP screen too");
 assert.match(app,/state\.route==="settings"&&document\.querySelector\("#fidunioSettingsShell"\)\)\{helpOwner\.refreshSettingsCard/,"a background job never rebuilds Settings");
 assert.match(owner,/Not sent — tap to send again/,"a failed HELP message shows on the big screen with a way to send it again");
