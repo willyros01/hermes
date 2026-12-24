@@ -1,3 +1,19 @@
+## FIDUNIO 1.1.89 — profile picture, edit message, online mark, link previews — 2026-12-24
+
+1.1.88 -> 1.1.89 (owner to-do, go given 24 Dec 00:15).
+
+- Profile picture: Settings → Profile → **Choose picture** (photo gallery or Files) or **Take a picture**. The photo is
+  fitted automatically (centred, square, 192 px) and kept with the profile; no web link to type. Family members'
+  pictures show in the chat list.
+- Edit message: press and hold your own text message → **Edit** → Save. Others see the new text and "Edited". The new
+  text is encrypted exactly like a new message. Not for photos/files, HELP cards, group replies or disappearing messages.
+- Online mark: a green dot on the person in the chat list and "Online" in the chat header while their FIDUNIO is open.
+- Edit message and the online mark are switched on from the database (system/features). They stay OFF until the owner
+  runs **edp.txt** (new database rules from firestore.next.rules + the switch). firestore.rules (= live) is unchanged.
+- Link previews: the iPhone, iPad and Android apps read the linked page themselves and show its title and picture under
+  the link (the FIDUNIO server never sees the link). Web app: plain tappable link.
+- First HELP with no earlier chat: could not be reproduced in the simulator with one or two contacts (now tested every run).
+
 ## 2026-11-28 — HELP documentation and 1.1.88 current-source checkpoint
 
 Current application version is **1.1.88** on production web `main`, native `ios`, and capital-`Android`. `main2` and `main-3` remain retired notices. This documentation update changes no application source, visible version, service-worker shell revision, Firebase deployment, signing or release artifact.
