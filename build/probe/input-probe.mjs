@@ -519,10 +519,14 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
     serverAfter=await serverCount();
     if(after>before&&/\bSent\b|\bRead\b/.test(text)&&serverAfter>serverBefore)break;
   }
-  const warns=await js('JSON.stringify((window.__picWarn||[]).filter(x=>/outbox|decrypt|attach|upload|fail/i.test(x)).slice(-6))').then(JSON.parse).catch(()=>[]);
+  /* 24 Dec (owner: yes): fail only when a message gets STUCK (cannot be opened or sent); a slow database that is retried
+   * and then succeeds is what fix A is for. Retried notes are still shown in the result. */
+  const allWarns=await js('JSON.stringify((window.__picWarn||[]).filter(x=>/outbox|decrypt|attach|upload|fail/i.test(x)).slice(-6))').then(JSON.parse).catch(()=>[]);
+  const warns=allWarns.filter(x=>/decrypt|preserved for recovery|delivery denied|could not be sent|attachment.*fail/i.test(x));
+  const retried=allWarns.filter(x=>!warns.includes(x));
   const s=await shot('picture-paste');
   const shown=after>before,sent=/\bSent\b|\bRead\b/.test(text),onServer=serverAfter>serverBefore;
-  return{ok:shown&&sent&&onServer&&!warns.length,observed:`bubble shown: ${shown} (${text.replace(/\s+/g,' ').slice(0,60)}); shows Sent: ${sent}; on the server: ${onServer} (${serverBefore} → ${serverAfter} messages); warnings in the app: ${warns.length?JSON.stringify(warns):'none'}`,shots:[s]};
+  return{ok:shown&&sent&&onServer&&!warns.length,observed:`bubble shown: ${shown} (${text.replace(/\s+/g,' ').slice(0,60)}); shows Sent: ${sent}; on the server: ${onServer} (${serverBefore} → ${serverAfter} messages); stuck-message warnings: ${warns.length?JSON.stringify(warns):'none'}; retried and recovered: ${retried.length}`,shots:[s]};
 });
 if(android){
   await check('KEYBOARD-GIF','A GIF handed over by the keyboard (fix branch: native hand-over event)','FIDUNIO sends it as a photo',async()=>{
@@ -941,31 +945,20 @@ if(label==='fix'){
      * Now, like a person who waits for the banner: picture of the screen, then a tap on the banner's height band
      * (70, 95, 120 points) at 1.5, 2.5, 3.5 and 5 s, stopping as soon as FIDUNIO is in front. The proof stays the same:
      * the Settings app was in front (no FIDUNIO icon anywhere), so only FIDUNIO's notification can bring FIDUNIO up. */
-    /* 24 Dec (fortified, Xcode 27): the first banner can take longer than 8 s to appear, and taps before it appears
-     * hit nothing. Now: watch the banner band of the screen (below the clock) every 0.7 s for up to 25 s; tap as soon
-     * as it changes (the banner is there), then retry the band heights. Falls back to the timed taps if the screen
-     * pictures cannot be compared. */
-    const band=f=>{try{const o=f+'.band.png';execFileSync('sips',['--cropToHeightWidth','240','1100','--cropOffset','170','50',f,'--out',o],{stdio:'ignore'});return createHash('md5').update(fs.readFileSync(o)).digest('hex');}catch{return'';}};
-    const t0=Date.now();const tapped=[];let inFront='';
-    const base=path.join(out,`banner-${pushN}-base.png`);try{d.shot(base);}catch{}
-    const baseHash=band(base);let seenAt=-1;
-    if(baseHash){
-      for(let k=0;Date.now()-t0<25000;k++){
-        const f=path.join(out,`banner-${pushN}-w${k}.png`);try{d.shot(f);}catch{}
-        const h=band(f);try{if(h===baseHash)fs.unlinkSync(f);}catch{}
-        if(h&&h!==baseHash){seenAt=Date.now()-t0;break;}
-        await sleep(700);
-      }
+    /* 24 Dec (fortified twice, Xcode 27): the banner appears 5-8 s late there and stays only briefly; looking at the
+     * screen first took ~1 s and the taps came after it was gone. Now, like a person waiting with a finger ready: tap
+     * the banner spot (height 95, then 70) every half second from 0.8 s after sending, for up to 20 s, and stop the
+     * moment FIDUNIO is in front. Settings stays in front otherwise (a tap at that height there does nothing). */
+    const t0=Date.now();const tapped=[];let inFront='';let n=0;
+    try{d.shot(path.join(out,`banner-${pushN}-start.png`));}catch{}
+    await sleep(800);
+    while(Date.now()-t0<20000){
+      const y=n%3===2?70:95;idb('ui','tap',String(x),String(y));n++;
+      await sleep(450);
+      if(n%2===0){inFront=appInFront();if(/FIDUNIO/i.test(inFront)){tapped.push(`FIDUNIO came up after ${((Date.now()-t0)/1000).toFixed(1)} s`);break;}}
     }
-    const tries=seenAt>=0?[[0,95],[0,70],[0,120]]:[[1500,95],[2500,70],[3500,120],[5000,95],[6500,95],[8000,70]];
-    if(seenAt>=0)tapped.push(`banner seen after ${(seenAt/1000).toFixed(1)} s`);
-    for(const [at,y] of tries){
-      const wait=at-(Date.now()-t0);if(wait>0)await sleep(wait);
-      try{d.shot(path.join(out,`banner-${pushN}-${at||'seen'}-${y}.png`));}catch{}
-      idb('ui','tap',String(x),String(y));tapped.push(`${seenAt>=0?'tap':(at/1000)+' s'} at height ${y}`);
-      await sleep(1200);inFront=appInFront();
-      if(/FIDUNIO/i.test(inFront))break;
-    }
+    tapped.unshift(`${n} taps every 0.5 s at heights 95/70`);
+    try{d.shot(path.join(out,`banner-${pushN}-end.png`));}catch{}
     const how=`tapped where the banner shows (${tapped.join(', ')}) with the Settings app in front; in front before: ${before}`;
     log('NOTIFICATION TAP: '+how);
     await sleep(3800);
