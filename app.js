@@ -2350,17 +2350,20 @@ const linkPreviews=new Map();let linkPreviewQueue=Promise.resolve();
 function linkPreviewFor(text){
   const href=firstWebLink(text);if(!href||!linkPagesReadable())return"";
   const known=linkPreviews.get(href);
-  if(known===undefined){
+  /* A page that could not be read (no connection, FIDUNIO in the background) is tried again after 30 s. */
+  const retry=known&&known.failedAt&&Date.now()-known.failedAt>30000&&document.visibilityState==="visible";
+  if(known===undefined||retry){
     linkPreviews.set(href,"pending");
     linkPreviewQueue=linkPreviewQueue.then(async()=>{
-      let preview=null;
-      try{const page=await readLinkPage(href);preview=page?parseLinkPreviewHtml(page.html,href):null;}catch{}
-      linkPreviews.set(href,preview);
+      let preview=null,readFailed=true;
+      try{const page=await readLinkPage(href);if(page){readFailed=false;preview=parseLinkPreviewHtml(page.html,href);}}catch{}
+      linkPreviews.set(href,readFailed?{failedAt:Date.now()}:preview);
+      if(readFailed&&state.unlocked)setTimeout(()=>{if(state.route==="chat")render({background:true});},31000);
       if(preview&&state.unlocked&&(state.route==="chat"||state.route==="help"||state.route==="helpAlert"))render({background:true});
     });
     return"";
   }
-  return known&&known!=="pending"?linkPreviewMarkup(known):"";
+  return known&&known!=="pending"&&!known.failedAt?linkPreviewMarkup(known):"";
 }
 /* Edit own message (owner, 23 Dec 2026). Only plain text that this account sent and the server has; not a photo or
  * file, a HELP card, a group reply or a disappearing message. Switched on from the database (system/features). */
