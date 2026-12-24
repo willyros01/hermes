@@ -47,7 +47,7 @@
       "what": "The message \"Visit https://example.com today\" is in the chat",
       "expected": "a preview card under the link with the page title \"Example Domain\" (read by the phone itself)",
       "ok": true,
-      "observed": "preview shown: \"Example Domain example.com\"; page reads: [\"21:52:38 example.com read 577 characters\"]",
+      "observed": "preview shown: \"Example Domain example.com\"; page reads: [\"23:10:56 example.com read 577 characters\"]",
       "shots": [
         "07-link-preview.png"
       ]
@@ -119,8 +119,8 @@
       "id": "PICTURE-PASTE",
       "what": "A paste that carries a picture (what an iPhone sticker sends)",
       "expected": "FIDUNIO sends it as a photo, and it really reaches the other person: it shows \"Sent\" and is on the server",
-      "ok": false,
-      "observed": "bubble shown: true (10:03 PM Sent); shows Sent: true; on the server: true (5 → 6 messages); warnings in the app: [\"warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued.\"]",
+      "ok": true,
+      "observed": "bubble shown: true (11:25 PM Sent); shows Sent: true; on the server: true (5 → 6 messages); stuck-message warnings: none; retried and recovered: 0",
       "shots": [
         "20-picture-paste.png"
       ]
@@ -150,7 +150,7 @@
       "what": "First HELP to TWO contacts who never chatted with Alice (Carol and Simulator Owner): choose both, Save, hold HELP 3 s",
       "expected": "\"HELP is sent\", no error message anywhere; the server has the alert for both and the HELP message in a new HELP group",
       "ok": true,
-      "observed": "settings: \"Saved.\"; screen: \"HELP is sent Simulator Carol and Simulator Owner are being called. Stay where you are. You: HELP Open in Maps Send I'm OK now\"; pop-ups: none; warnings/errors in the app: none; server: alert open for both, HELP group: made, HELP message in it: yes",
+      "observed": "settings: \"Saved.\"; screen: \"HELP is sent Simulator Carol and Simulator Owner are being called. Stay where you are. You: HELP Open in Maps Send I'm OK now\"; pop-ups: none; warnings/errors in the app: [\"warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued. (OUTBOX_RECONCILIATION_TIMEOUT)\",\"warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued. (OUTBOX_RECONCILIATION_TIMEOUT)\",\"warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued.\"]; server: alert open for both, HELP group: made, HELP message in it: yes",
       "shots": [
         "23-help-first-group.png"
       ]
@@ -241,7 +241,7 @@
       "what": "Tap \"I'm OK now\", then open the regular chat with Bob",
       "expected": "the alert closes (server: safe); the regular chat has everything from the HELP screen: HELP, \"Help chat 7731\", \"I'm OK now\"",
       "ok": true,
-      "observed": "server: safe; bar: \"HELP\"; regular chat has HELP + message + OK: true (contacts. 10:10 PM Sent You are now one of my HELP contacts. 10:10 PM Sent HELP Open in Maps 10:11 PM Sent Help chat 7731 10:12 PM Sent I'm OK now 10:12 PM Sent)",
+      "observed": "server: safe; bar: \"HELP\"; regular chat has HELP + message + OK: true (contacts. 11:32 PM Sent You are now one of my HELP contacts. 11:32 PM Sent HELP Open in Maps 11:33 PM Sent Help chat 7731 11:33 PM Sent I'm OK now 11:34 PM Sent)",
       "shots": [
         "33-help-ok-regular-chat.png"
       ]
@@ -251,7 +251,7 @@
       "what": "The chat with Bob is made as if BOB started it (member order Bob, Alice). Bob sends HELP to Alice; Alice taps \"I'm coming\", types \"On my way 5512\" and taps Send",
       "expected": "red \"Simulator Bob needs HELP\" opens by itself; after \"I'm coming\" the conversation is on the same screen; the message is sent (no \"Conversation could not be started\"); the server has Alice's answer",
       "ok": true,
-      "observed": "chat made by Bob first: true; opened: \"‹ Simulator Bob needs HELP Sent at 10:12 PM Location is on i\"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512 Sending…; \"could not be started\": false",
+      "observed": "chat made by Bob first: true; opened: \"‹ Simulator Bob needs HELP Sent at 11:34 PM Location is on i\"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512; \"could not be started\": false",
       "shots": [
         "34-help-incoming.png",
         "35-help-im-coming-chat.png"
@@ -262,7 +262,7 @@
       "what": "Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — back from the background (no PIN) — and taps nothing",
       "expected": "the red \"Simulator Bob needs HELP\" screen is there by itself",
       "ok": true,
-      "observed": "screen: helpAlert \"‹ Simulator Bob needs HELP Sent at 10:13 PM Location is on i\"; HELP trace [\"22:10:47 settings card contacts=0\",\"22:10:51 settings card contacts=0\",\"22:10:57 settings snapshot exists=true cache=false pending=true contacts=1\",\"22:10:57 settings applied (this phone's save) contacts=1\",\"22:10:57 saved contacts=1\",\"22:10:57 settings snapshot exists=true cache=false pending=false contacts=1\",\"22:10:58 contact chat ready YzJyyj\",\"22:10:58 settings card contacts=1 (Saved.)\",\"22:11:47 HELP message: location included\",\"22:13:35 HELP contact of 1\"]",
+      "observed": "screen: helpAlert \"‹ Simulator Bob needs HELP Sent at 11:34 PM Location is on i\"; HELP trace [\"23:32:38 settings card contacts=0\",\"23:32:41 settings card contacts=0\",\"23:32:46 settings snapshot exists=true cache=false pending=true contacts=1\",\"23:32:46 settings applied (this phone's save) contacts=1\",\"23:32:46 saved contacts=1\",\"23:32:46 settings snapshot exists=true cache=false pending=false contacts=1\",\"23:32:47 contact chat ready CS6k3j\",\"23:32:47 settings card contacts=1 (Saved.)\",\"23:33:29 HELP message: location included\",\"23:35:00 HELP contact of 1\"]",
       "shots": [
         "36-help-resume.png"
       ]
@@ -272,7 +272,7 @@
       "what": "Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — FIDUNIO restarted and unlocked with the PIN — and taps nothing",
       "expected": "the red \"Simulator Bob needs HELP\" screen is there by itself",
       "ok": true,
-      "observed": "screen: helpAlert \"‹ Simulator Bob needs HELP Sent at 10:13 PM Location is on i\"; HELP trace [\"22:14:39 start\",\"22:14:39 stop\",\"22:14:39 settings snapshot exists=true cache=false pending=false contacts=1\",\"22:14:39 settings applied (server read) contacts=1\",\"22:14:39 reach saved false\",\"22:14:40 HELP contact of 1\"]",
+      "observed": "screen: helpAlert \"‹ Simulator Bob needs HELP Sent at 11:35 PM Location is on i\"; HELP trace [\"23:36:04 start\",\"23:36:04 stop\",\"23:36:05 settings snapshot exists=true cache=false pending=false contacts=1\",\"23:36:05 settings applied (server read) contacts=1\",\"23:36:05 reach saved false\",\"23:36:11 HELP contact of 1\"]",
       "shots": [
         "37-help-resume-restart.png"
       ]
@@ -282,7 +282,7 @@
       "what": "Bob chose Alice as a HELP contact; notifications were never turned on on this phone. Switch away and back",
       "expected": "a red reminder on Messages: \"Turn on notifications to hear HELP.\" with one button \"Turn on\"",
       "ok": true,
-      "observed": "reminder: \"Turn on notifications to hear HELP. Turn on\"; trace [\"22:14:39 stop\",\"22:14:39 settings snapshot exists=true cache=false pending=false contacts=1\",\"22:14:39 settings applied (server read) contacts=1\",\"22:14:39 reach saved false\",\"22:14:40 HELP contact of 1\",\"22:14:59 HELP contact of 1\"]",
+      "observed": "reminder: \"Turn on notifications to hear HELP. Turn on\"; trace [\"23:36:04 stop\",\"23:36:05 settings snapshot exists=true cache=false pending=false contacts=1\",\"23:36:05 settings applied (server read) contacts=1\",\"23:36:05 reach saved false\",\"23:36:11 HELP contact of 1\",\"23:36:27 HELP contact of 1\"]",
       "shots": [
         "38-help-reminder.png"
       ]
@@ -292,7 +292,7 @@
       "what": "Tap \"Turn on\" and allow notifications when the phone asks",
       "expected": "the phone asks once; after Allow the reminder goes away (or, if the test server cannot register this simulator, a clear message says why)",
       "ok": true,
-      "observed": "phone asked: Allow; reminder still shown: \"Turn on notifications to hear HELP. Turn on\"; message: Notifications could not be turned on: The operation couldn’t be completed. No APNS token specified before fetching FCM Token. Check the connection and try again.; server reach: {\"f5a36253-a9d7-4bc1-85b8-eaad0373de42\":false}",
+      "observed": "phone asked: Allow; reminder still shown: \"Turn on notifications to hear HELP. Turn on\"; message: Notifications could not be turned on: The operation couldn’t be completed. No APNS token specified before fetching FCM Token. Check the connection and try again.; server reach: {\"eabe37d9-eeee-4225-bdb5-9f26ecb607c1\":false}",
       "shots": [
         "39-help-turn-on.png"
       ]
@@ -302,42 +302,57 @@
       "what": "Bob sends HELP; Alice sees it and goes back to Messages; FIDUNIO goes to the background; the HELP alarm notification arrives and Alice taps it",
       "expected": "FIDUNIO opens on the big red \"Simulator Bob needs HELP\" screen (not the regular chat)",
       "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (1.5 s at height 95, 2.5 s at height 70, 3.5 s at height 120, 5 s at height 95, 6.5 s at height 95, 8 s at height 70) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (11 taps every 0.5 s at heights 95/70) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
     },
     {
       "id": "HELP-TAP-CHAT",
       "what": "Same HELP still on: back to Messages, background; the CHAT notification of a message in the HELP conversation arrives and Alice taps it",
       "expected": "the big red HELP screen opens (not the regular chat)",
-      "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (banner seen after 7.5 s, tap at height 95, tap at height 70, tap at height 120) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "ok": true,
+      "observed": "tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 4.7 s) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]; screen: helpAlert \"‹ Simulator Bob needs HELP Sent at 11:37 PM Location is on i\"",
+      "shots": [
+        "41-help-tap-chat.png"
+      ]
     },
     {
       "id": "HELP-TAP-CHAT-AFTER",
       "what": "Bob taps \"I'm OK now\" (HELP over); Alice taps a chat notification from Bob",
       "expected": "the regular chat with Bob opens, as usual",
-      "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (banner seen after 7.7 s, tap at height 95, tap at height 70, tap at height 120) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "ok": true,
+      "observed": "tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 6.3 s) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]; screen: chat",
+      "shots": [
+        "42-help-tap-chat-after.png"
+      ]
     },
     {
       "id": "HELP-TAP-CHAT-FIRST",
       "what": "FIDUNIO asleep in the background; Bob sends HELP; Alice taps the CHAT notification first (FIDUNIO has not seen the HELP yet)",
       "expected": "the big red \"Simulator Bob needs HELP\" screen opens, not the regular chat",
-      "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (banner seen after 7.5 s, tap at height 95, tap at height 70, tap at height 120) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "ok": true,
+      "observed": "tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 7.4 s) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]; screen: red HELP screen; [\"23:38:45 server HELP check: helping 0, sending 0\",\"23:39:31 server HELP check: helping 0, sending 0\",\"23:39:32 server HELP check: helping 0, sending 0\"]",
+      "shots": [
+        "43-help-tap-chat-first.png"
+      ]
     },
     {
       "id": "HELP-CUT-CHAT",
       "what": "Your iPad's case: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the regular CHAT notification",
       "expected": "on 1.1.88 the regular chat opens — this reproduces your iPad (proof the test matches the real situation). After the server change this notification is not sent at all.",
-      "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (banner seen after 6.0 s, tap at height 95, tap at height 70, tap at height 120) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "ok": true,
+      "observed": "tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 7.9 s) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]; screen while the database was not answering: the regular chat",
+      "shots": [
+        "44-help-cut-chat.png"
+      ]
     },
     {
       "id": "HELP-CUT-ALARM",
       "what": "FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later",
       "expected": "the red \"Simulator Bob needs HELP\" screen opens as soon as the database answers — never the regular chat",
-      "ok": false,
-      "observed": "TEST ERROR: the notification tap did not bring FIDUNIO to the front (in front: Settings) — tapped where the banner shows (banner seen after 5.7 s, tap at height 95, tap at height 70, tap at height 120) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]"
+      "ok": true,
+      "observed": "tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 6.1 s) with the Settings app in front; in front before: [\"Settings\",\"Settings\",\"\"]; while the database was not answering: the red HELP screen; after it answered: the red HELP screen (after 0 s); HELP trace [\"23:41:23 server HELP check: helping 1, sending 0\",\"23:41:23 opened from notification\",\"23:41:23 server HELP check: helping 1, sending 0\",\"23:41:23 opened from notification\",\"23:41:38 notify status failed\",\"23:41:47 HELP contact of 1\"]",
+      "shots": [
+        "45-help-cut-alarm.png"
+      ]
     },
     {
       "id": "HELP-REACH",
