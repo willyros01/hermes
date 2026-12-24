@@ -11,3 +11,7 @@ html[data-theme="dark"] .presence-online{color:#5fd07a!important}
 .link-preview .lp-text{padding:8px 10px}
 .link-preview .lp-title{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .link-preview .lp-site{font-size:.85em;opacity:.75;display:block;margin-top:2px}
+/* Edit message: shown at the top so the keyboard never covers Save. */
+.modal-backdrop.edit-message-host{align-items:flex-start!important;justify-content:center;padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+.modal-backdrop.edit-message-host .edit-message-modal{border-radius:22px!important;margin:0 10px;max-height:none}
+.edit-message-box{min-height:96px!important;max-height:28vh!important}
