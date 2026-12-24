@@ -11,16 +11,18 @@ export const PHOTO_COMPRESSION_POLICY=Object.freeze({maxEdge:MAX_PHOTO_EDGE,jpeg
 export const PROFILE_PICTURE_EDGE=192;
 export const PROFILE_PICTURE_MAX_CHARS=60000;
 export function squareCropBox(width,height){width=Number(width);height=Number(height);if(!(width>0&&height>0))throw new Error("Invalid photo dimensions.");const side=Math.min(width,height);return{x:Math.round((width-side)/2),y:Math.round((height-side)/2),side};}
+/* Older phones' web views may not decode a photo with createImageBitmap: use a picture element instead. */
+function imageElementFrom(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const w=img.naturalWidth,h=img.naturalHeight;resolve({width:w,height:h,_img:img,close(){URL.revokeObjectURL(url);}});};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("This picture could not be read. Choose another one."));};img.src=url;});}
 export async function fitProfilePicture(file,{edge=PROFILE_PICTURE_EDGE,quality=0.82}={}){
   if(!file||!String(file.type||"").startsWith("image/")&&!/\.(jpe?g|png|heic|heif|gif|webp)$/i.test(String(file.name||"")))throw new Error("Choose a picture.");
   let bitmap;
   try{
-    try{bitmap=await createImageBitmap(file,{imageOrientation:"from-image"});}catch{bitmap=await createImageBitmap(file);}
+    try{bitmap=await createImageBitmap(file,{imageOrientation:"from-image"});}catch{try{bitmap=await createImageBitmap(file);}catch{bitmap=await imageElementFrom(file);}}
     const box=squareCropBox(bitmap.width,bitmap.height),canvas=document.createElement("canvas");
     canvas.width=edge;canvas.height=edge;
     const ctx=canvas.getContext("2d");if(!ctx)throw new Error("This picture could not be read.");
     ctx.fillStyle="#ffffff";ctx.fillRect(0,0,edge,edge);
-    ctx.drawImage(bitmap,box.x,box.y,box.side,box.side,0,0,edge,edge);
+    ctx.drawImage(bitmap._img||bitmap,box.x,box.y,box.side,box.side,0,0,edge,edge);
     let q=quality,url=canvas.toDataURL("image/jpeg",q);
     while(url.length>PROFILE_PICTURE_MAX_CHARS&&q>0.4){q-=0.1;url=canvas.toDataURL("image/jpeg",q);}
     if(!/^data:image\/jpeg;base64,/.test(url)||url.length>PROFILE_PICTURE_MAX_CHARS)throw new Error("This picture could not be made small enough.");

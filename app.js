@@ -3205,10 +3205,13 @@ function renderModal(){
     const replyBtn=host.querySelector("#modalReply");if(replyBtn)replyBtn.onclick=()=>{state.modal=null;host.remove();beginGroupReply(conversation,message);};
     /* Edit own message (owner, 23 Dec): one large box with the text, Save / Cancel. */
     const editBtn=host.querySelector("#modalEdit");if(editBtn)editBtn.onclick=()=>{
+      /* At the TOP of the screen, so the phone's keyboard (which comes up from the bottom) never covers Save
+       * (iPhone simulator, 24 Dec: the keyboard hid the Save button of a bottom sheet). */
+      host.classList.add("edit-message-host");
       host.innerHTML=`
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editMessageTitle">
+      <div class="modal edit-message-modal" role="dialog" aria-modal="true" aria-labelledby="editMessageTitle">
         <h2 id="editMessageTitle">Edit message</h2>
-        <textarea class="select-text-box" id="editMessageBox" maxlength="4000" aria-label="Message"></textarea>
+        <textarea class="select-text-box edit-message-box" id="editMessageBox" maxlength="4000" aria-label="Message"></textarea>
         <p class="small-note" id="editMessageMsg" role="status"></p>
         <div class="modal-actions"><button class="modal-confirm" id="editMessageSave">Save</button><button class="modal-cancel" id="modalCancel">Cancel</button></div>
       </div>`;
