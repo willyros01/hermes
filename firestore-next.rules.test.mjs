@@ -1,4 +1,4 @@
-// FIDUNIO 1.1.89 rules gate (owner 23 Dec 2026): edit own message, online mark, features switch.
+// FIDUNIO 1.1.90 rules gate (owner 24 Dec 2026): online mark and features switch. Edit is an ordinary message (no rule).
 // Emulator-only. Never point this suite at the live Firebase project.
 // Rules file: NEXT_RULES env (the candidate the Cloud Shell script deploys) or ./firestore.next.rules.
 import {readFileSync} from "node:fs";
@@ -34,28 +34,15 @@ const presence=(db,uid,state="online")=>updateDoc(doc(db,"users",uid),{presenceS
 
 // Features OFF (no system/features document): nothing new is allowed — today's behaviour.
 await seed(null);
-await test("01 features off: sender edit of own direct message refused",()=>assertFails(directEdit(dbA,"m1")));
-await test("02 features off: own group message edit refused",()=>assertFails(groupEdit(dbA,"g1m1")));
 await test("03 features off: online mark refused",()=>assertFails(presence(dbA,A)));
 await test("04 features document readable by a registered user (absent = off)",()=>assertSucceeds(getDoc(doc(dbA,"system","features"))));
 await test("05 profile save still works (name + picture)",()=>assertSucceeds(updateDoc(doc(dbA,"users",A),{displayName:"A2",photoURL:"data:image/jpeg;base64,AAAA",profileUpdatedAt:serverTimestamp()})));
 await test("06 existing reaction still works",()=>assertSucceeds(updateDoc(doc(dbB,"conversations","dm1","messages","m1"),{reactions:{[B]:"👍"}})));
 
 // Features ON.
-await seed({messageEdit:true,presence:true,editWindowMinutes:0});
-await test("10 sender edits own direct message",()=>assertSucceeds(directEdit(dbA,"m1")));
-await test("11 recipient cannot edit someone else's message",()=>assertFails(updateDoc(doc(dbB,"conversations","dm1","messages","m1"),{ciphertext:CT2,iv:IV2,senderKeyId:keyB,recipientKeyId:keyA,editedAt:serverTimestamp()})));
-await test("12 edit with wrong key id refused",()=>assertFails(directEdit(dbA,"m1",{senderKeyId:"wrong-key-000001"})));
-await test("13 edit that also changes state refused",()=>assertFails(directEdit(dbA,"m1",{state:"read"})));
-await test("14 edit with client time refused",()=>assertFails(directEdit(dbA,"m1",{editedAt:new Date()})));
-await test("15 edit of a disappearing message refused",()=>assertFails(directEdit(dbA,"m3")));
-await test("16 plaintext smuggled into edit refused",()=>assertFails(directEdit(dbA,"m1",{text:"plain"})));
-await test("17 outsider cannot edit",()=>assertFails(updateDoc(doc(dbC,"conversations","dm1","messages","m1"),{ciphertext:CT2,iv:IV2,editedAt:serverTimestamp()})));
-await test("18 bad ciphertext alphabet refused",()=>assertFails(directEdit(dbA,"m1",{ciphertext:"+".repeat(30)})));
-await test("19 receipt still works after edit",()=>assertSucceeds(updateDoc(doc(dbB,"conversations","dm1","messages","m1"),{state:"delivered"})));
-await test("20 sender edits own group message (current key epoch)",()=>assertSucceeds(groupEdit(dbA,"g1m1")));
-await test("21 group edit with old key epoch refused",()=>assertFails(groupEdit(dbA,"g1m1",{keyEpoch:2})));
-await test("22 member cannot edit another member's group message",()=>assertFails(groupEdit(dbB,"g1m1",{senderKeyId:keyB})));
+await seed({presence:true});
+await test("19 receipt still works",()=>assertSucceeds(updateDoc(doc(dbB,"conversations","dm1","messages","m1"),{state:"delivered"})));
+await test("31 in-place change of a message text is still refused (edit is a new message)",()=>assertFails(directEdit(dbA,"m1")));
 await test("23 own online mark allowed",()=>assertSucceeds(presence(dbA,A)));
 await test("24 away mark allowed",()=>assertSucceeds(presence(dbA,A,"away")));
 await test("25 marking someone else online refused",()=>assertFails(presence(dbA,B)));
