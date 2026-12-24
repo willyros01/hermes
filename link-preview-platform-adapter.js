@@ -7,8 +7,10 @@
  */
 function nativeHttp(){try{const C=globalThis.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.CapacitorHttp||null;}catch{return null;}}
 export function linkPagesReadable(){return !!nativeHttp();}
+/* Diagnostic record (host and result only, never page content), so tests can see why a preview is missing. */
+function note(url,result){try{const t=globalThis.FIDUNIO_LINK_TRACE||(globalThis.FIDUNIO_LINK_TRACE=[]);t.push(new Date().toISOString().slice(11,19)+" "+(new URL(url).hostname)+" "+result);if(t.length>20)t.shift();}catch{}}
 export async function readLinkPage(url){
-  const http=nativeHttp();if(!http)return null;
+  const http=nativeHttp();if(!http){note(url,"no app reader (web)");return null;}
   let timer=null;
   try{
     const res=await Promise.race([
@@ -16,10 +18,11 @@ export async function readLinkPage(url){
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),8000);})
     ]);
     const type=String(res?.headers?.["Content-Type"]||res?.headers?.["content-type"]||"");
-    if(!res||res.status<200||res.status>=300)return null;
-    if(type&&!/html/i.test(type))return null;
+    if(!res||res.status<200||res.status>=300){note(url,"status "+(res?.status??"none"));return null;}
+    if(type&&!/html/i.test(type)){note(url,"not a web page ("+type.slice(0,40)+")");return null;}
     const html=typeof res.data==="string"?res.data.slice(0,600000):"";
+    note(url,html?"read "+html.length+" characters":"empty (data type "+typeof res.data+")");
     return html?{html,url:String(res.url||url)}:null;
-  }catch{return null;}
+  }catch(err){note(url,"failed: "+String(err?.message||err).slice(0,120));return null;}
   finally{clearTimeout(timer);}
 }
