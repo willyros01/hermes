@@ -1,0 +1,33 @@
+name: FIDUNIO 1.1.89 database rules check (edit, online mark, features switch)
+# Emulator only (demo project). Tests firestore.next.rules, the rules the owner's edp.txt deploys.
+on:
+  push:
+    branches: [fix/dec24-ios]
+    paths:
+      - 'firestore.next.rules'
+      - 'firestore-next.rules.test.mjs'
+      - '.github/workflows/next-rules-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    name: Database rules on the test emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - name: New rules (switched off, then on) and today's rules unchanged
+        run: |
+          set -Eeuo pipefail
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-next-rules "node firestore-next.rules.test.mjs"
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-account-message-rules "RULES_FILE=firestore.next.rules node firestore-account-message-v3.rules.test.mjs"
