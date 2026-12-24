@@ -58,6 +58,8 @@ const hideKeyboard=async()=>{await js('(()=>{document.activeElement&&document.ac
 /* iPhone: find the system Paste item next to the message box by asking the touch layer what sits at each point. */
 function iosFindPasteNear(p){for(let dy=8;dy<=60;dy+=6)for(let dx=-30;dx<=120;dx+=10){try{const el=JSON.parse(idb('ui','describe-point',String(p.left+dx),String(p.bottom+dy),'--json'));if(/^Paste$/.test(iosLabel(el)))return{x:p.left+dx,y:p.bottom+dy};}catch{}}return null;}
 async function longPressAt(p,ms=1300){if(android)adb('shell','input','swipe',String(p.x),String(p.y),String(p.x),String(p.y),String(ms));else idb('ui','tap',String(p.x),String(p.y),'--duration',String(ms/1000));await sleep(1600);}
+/* Tap a button by name; a clear error (not a crash) when it is not on the screen. */
+async function tapSel(sel){const p=await screenPoint(sel);if(!p)throw new Error(`the button ${sel} is not on the screen`);await tapAt(p);}
 async function tapAt(p){if(android)adb('shell','input','tap',String(p.x),String(p.y));else idb('ui','tap',String(p.x),String(p.y));await sleep(1200);}
 /* Opens the chat with Simulator Bob (other chats, e.g. the first-HELP chat with Carol, may be listed first). */
 const openChat=async()=>{if(await present('#messageBox')&&/Bob/.test(await js('document.querySelector("#activeChatName")?.textContent||""')))return;if(await present('#messageBox')&&await present('#backBtn')){await js('document.querySelector("#backBtn").click();true');await sleep(1500);}await js('(()=>{const rows=[...document.querySelectorAll(".conversation-open,.group-list-row")];const r=rows.find(x=>/Bob/.test(x.textContent))||rows[0];r&&r.click();return !!r})()');await until(()=>present('#messageBox'),'chat reopened',20000);};
@@ -182,7 +184,21 @@ if(process.env.PROBE_DEVICE==='ipad'){
   process.exit(0);
 }
 
-const unlockIfLocked=async()=>{const slots=await js('document.querySelectorAll(".pin-code-slot").length');if(slots===6&&!(await present('#messageBox'))&&!(await present('#newBtn'))){for(let i=0;i<6;i++)await d.fill(`.pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);await js('(()=>{const b=document.querySelector("#localPinUnlockBtn")||[...document.querySelectorAll("button")].find(x=>/unlock/i.test(x.textContent));b&&b.click();return !!b})()');await sleep(3000);}};
+/* Unlock whatever FIDUNIO asks for (fortified 24 Dec): PIN only, or password AND PIN after a full restart
+ * ("Resynchronize secure messaging"). Used by every check, so one restart can no longer stop the rest of the run. */
+const unlockIfLocked=async()=>{
+  for(let attempt=1;attempt<=2;attempt++){
+    const locked=await js('document.querySelectorAll(".pin-code-slot").length===6||!!document.querySelector("#sessionPassword")').catch(()=>false);
+    if(!locked||await present('#messageBox')||await present('#newBtn')||await present('#tabletNewBtn'))return;
+    if(await present('#sessionPassword'))await d.fill('#sessionPassword',fixture.alice.password);
+    const host=(await present('#sessionPinHost'))?'#sessionPinHost ':(await present('#localUnlockPin'))?'#localUnlockPin ':'';
+    for(let i=0;i<6;i++)await d.fill(`${host}.pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);
+    await sleep(2500);
+    if(!(await present('#newBtn'))&&!(await present('#tabletNewBtn'))&&!(await present('#messageBox')))
+      await js('(()=>{const b=document.querySelector("#sessionUnlockBtn")||document.querySelector("#localPinUnlockBtn")||[...document.querySelectorAll("button")].find(x=>/unlock/i.test(x.textContent));b&&b.click();return !!b})()');
+    await until(async()=>await present('#newBtn')||await present('#tabletNewBtn')||await present('#messageBox'),'FIDUNIO unlocked',60000).catch(()=>{});
+  }
+};
 const isLocked=async()=>!(await present('#messageBox'))&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'))&&(await js('document.querySelectorAll(".pin-code-slot").length'))===6;
 
 /* 1. COPY: press and hold a message; FIDUNIO's sheet should offer Copy. */
@@ -262,11 +278,11 @@ if(label==='fix'){
     const before=await admin89(async db=>(await fs89.getDocs(fs89.collection(db,'conversations',dm89(),'messages'))).docs.map(x=>({id:x.id,...x.data()})));
     for(let i=0;i<2&&!(await present('#pendingMessageTitle'));i++){const p=await screenPoint('Edit me 101');if(!p)throw new Error('message not on screen');await longPressAt(p);}
     if(!(await present('#modalEdit'))){const s=await shot('edit-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Edit button in the message sheet',shots:[s]};}
-    await tapAt(await screenPoint('#modalEdit'));await until(()=>present('#editMessageBox'),'edit box',10000);
+    await tapSel('#modalEdit');await until(()=>present('#editMessageBox'),'edit box',10000);
     const prefilled=await js('document.querySelector("#editMessageBox").value');
     await d.fill('#editMessageBox','Edited 202');await sleep(500);
     const saveVisible=await js('(()=>{const b=document.querySelector("#editMessageSave").getBoundingClientRect();const v=window.visualViewport;return b.bottom<=(v?v.height:innerHeight)&&b.top>=0})()');
-    await tapAt(await screenPoint('#editMessageSave'));
+    await tapSel('#editMessageSave');
     await until(async()=>!(await present('#editMessageBox')),'edit saved',20000).catch(()=>{});
     const editMsg=await js('document.querySelector("#editMessageMsg")?.textContent||""');
     if(await present('#editMessageBox'))await js('document.querySelector(".modal-backdrop #modalCancel")?.click();true');
@@ -292,7 +308,7 @@ if(label==='fix'){
     const s2=await shot('online-off');
     const mine=await admin89(async db=>(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()?.presenceState||'none');
     await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});
-    const toList=async()=>{for(let i=0;i<3&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    const toList=async()=>{await unlockIfLocked();for(let i=0;i<3&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
     await toList();
     const dot=await until(()=>present('.presence-dot'),'dot in the list',15000).then(()=>true,()=>false);const s3=await shot('online-list');
     await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'away',presenceAt:fs89.serverTimestamp()});
@@ -302,16 +318,14 @@ if(label==='fix'){
 
   /* Switched OFF (no features switch in the database, as before the owner's script): nothing new appears, nothing fails. */
   await check('FEATURES-OFF','Remove the features switch from the database (as before the owner runs the script); restart FIDUNIO; Bob tries to mark himself online; Alice sends "Off test 303" and presses and holds it','no green dot and no "Online"; Bob\'s online write is refused by the database; Alice\'s phone writes no online mark; Edit is still offered (it needs no switch); no error messages',async()=>{
+    try{
     await admin89(db=>fs89.deleteDoc(fs89.doc(db,'system','features')));
     const mineBefore=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
     if(android)adb('shell','am','force-stop',APP);else d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);
-    /* After a full restart FIDUNIO may ask for the password and PIN ("Resynchronize secure messaging") or the PIN only. */
-    await until(async()=>await present('#sessionPinHost')||await present('#localUnlockPin')||await present('.pin-code-slot')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
-    if(await present('#sessionPassword'))await d.fill('#sessionPassword',fixture.alice.password);
-    const pinHost=(await present('#sessionPinHost'))?'#sessionPinHost':(await present('#localUnlockPin'))?'#localUnlockPin':'';
-    if(pinHost){for(let i=0;i<6;i++)await d.fill(`${pinHost} .pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);await sleep(4000);if(await present('#sessionUnlockBtn')&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn')))await d.press('#sessionUnlockBtn').catch(()=>{});}
-    else await unlockIfLocked();
+    await until(async()=>await present('.pin-code-slot')||await present('#sessionPassword')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
+    await unlockIfLocked();
     await until(async()=>await present('#newBtn')||await present('#tabletNewBtn')||await present('#messageBox'),'FIDUNIO open',60000).catch(()=>{});
+    if(!(await present('#newBtn'))&&!(await present('#tabletNewBtn'))&&!(await present('#messageBox')))throw new Error('FIDUNIO did not open after the restart (unlock failed)');
     await js('(()=>{window.__probeErrors=[];window.__probePopups=[];window.alert=m=>window.__probePopups.push(String(m));const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__probeErrors.push(k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,200));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()');
     let bobRefused=false;try{await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});}catch{bobRefused=true;}
     await openChat();await sleep(4000);
@@ -324,14 +338,14 @@ if(label==='fix'){
     const mineAfter=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
     const popups=await js('JSON.stringify(window.__probePopups||[])').then(JSON.parse).catch(()=>[]);
     const errs=await js('JSON.stringify((window.__probeErrors||[]).filter(x=>/presence|features|denied|permission/i.test(x)))').then(JSON.parse).catch(()=>[]);
-    await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true}));
     const ok=bobRefused&&!/Online/.test(header)&&!dot&&mineAfter===mineBefore&&editOffered&&!popups.length&&!errs.length;
     return{ok,observed:`Bob's online write refused: ${bobRefused}; "Online" in header: ${/Online/.test(header)}; green dot: ${dot}; Alice wrote an online mark: ${mineAfter!==mineBefore}; Edit offered: ${editOffered}; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; related warnings: ${errs.length?JSON.stringify(errs):'none'}`,shots:[s]};
+    }finally{await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true})).catch(()=>{});}
   });
 
   /* Owner list: "Settings page still moving when first opened, so an early tap can miss". Measure it. */
   await check('SETTINGS-STEADY','Open Settings and touch nothing; measure where the buttons are at 0.3, 1, 2, 4 and 8 seconds','the buttons stay in place (moved less than 5 points) once Settings shows',async()=>{
-    const toList=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    const toList=async()=>{await unlockIfLocked();for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
     await toList();
     await js('window.__probeTops=[];true');
     await d.press((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');
@@ -344,19 +358,19 @@ if(label==='fix'){
   });
 
   await check('PROFILE-PICTURE','Settings → Profile: tap "Choose picture", pick a wide photo, then Save Profile; Bob also has a picture','the photo is fitted into the round picture at once; after Save the server keeps a small picture (no web link typed); Bob\'s picture shows in the chat list',async()=>{
-    const toList=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
+    const toList=async()=>{await unlockIfLocked();for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await d.press('#backBtn');await sleep(1200);}};
     await js('document.querySelector(".modal-backdrop #modalCancel")?.click();true');await sleep(800);
     await toList();await d.press((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');
     await until(()=>present('#profilePictureChoose'),'Choose picture button',30000);
     const noUrlBox=!(await present('#profilePhoto'));
     /* The phone's own photo picker is a system screen; the test hands FIDUNIO a 1200x600 photo the same way it arrives. */
     await js(`(()=>{const orig=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){if(this.type==="file"){HTMLInputElement.prototype.click=orig;const c=document.createElement("canvas");c.width=1200;c.height=600;const x=c.getContext("2d");x.fillStyle="#d22";x.fillRect(0,0,600,600);x.fillStyle="#22d";x.fillRect(600,0,600,600);c.toBlob(b=>{const f=new File([b],"wide.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);this.files=dt.files;this.dispatchEvent(new Event("change"));},"image/png");return;}return orig.call(this);};return true})()`);
-    await tapAt(await screenPoint('#profilePictureChoose'));
+    await tapSel('#profilePictureChoose');
     await until(()=>present('#profilePicturePreview img'),'fitted picture',15000).catch(()=>{});
     const fitted=await js('(()=>{const i=document.querySelector("#profilePicturePreview img");return i?{w:i.naturalWidth,h:i.naturalHeight,src:i.src.slice(0,23)}:null})()');
     const picNote=await js('document.querySelector("#profilePictureNote")?.textContent||""');
     const s1=await shot('profile-picture-fitted');
-    await tapAt(await screenPoint('#saveProfileBtn'));
+    await tapSel('#saveProfileBtn');
     await until(async()=>/Profile updated|warning/.test(await js('document.querySelector("#profileNote")?.innerText||""')),'saved',20000).catch(()=>{});
     const note=await js('document.querySelector("#profileNote")?.innerText||""');
     const photo=await admin89(async db=>(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()?.photoURL||'');
@@ -648,7 +662,7 @@ if(label==='fix'){
       /* Evidence (24 Dec: once "Saved" never came): where Save is, what is under the finger, and what FIDUNIO did. */
       const sp=await screenPoint('#helpSave');
       const under=await js(`(()=>{const v=window.visualViewport||{offsetLeft:0,offsetTop:0};const e=document.elementFromPoint(${sp?sp.x:0}+v.offsetLeft,${sp?sp.y:0}+v.offsetTop);return e?(e.id||e.tagName)+" "+(e.textContent||"").trim().slice(0,20):"nothing"})()`);
-      await tapAt(sp);
+      if(!sp)throw new Error('the Save button is not on the screen');await tapAt(sp);
       const done=await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).then(()=>true,()=>false);
       if(!done){
         const st=await js('JSON.stringify({msg:document.querySelector("#helpSettingsMsg")?.textContent||"",disabled:!!document.querySelector("#helpSave")?.disabled,label:document.querySelector("#helpSave")?.textContent||"",listOpen:!!document.querySelector(".help-helper"),route:document.body.dataset.route})');
