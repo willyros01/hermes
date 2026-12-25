@@ -823,6 +823,35 @@ if(label==='fix'){
     return{ok,observed:`HELP group messages on the server: ${before} → ${after} (${took} s after the database answered again); screen: "${shown.replace(/\s+/g,' ').slice(0,140)}"`,shots:[s]};
   });
 
+  /* 1.1.92 (owner 25 Dec): "Cannot see the picture that you are replying to". In a group (the HELP group made above),
+   * send a photo, press and hold it, Reply, type and send: the reply must show the photo small in its quote, and
+   * tapping that small photo must open it large. */
+  await check('REPLY-PICTURE','In a group: send a photo, press and hold it, tap Reply, type "Nice 505", send','the reply shows the photo small in its quote; tapping the small photo opens it large',async()=>{
+    await toMessages();
+    const opened=await js('(()=>{const rows=[...document.querySelectorAll(".conversation-open,.group-list-row")];const r=rows.find(x=>/HELP/.test(x.textContent));r&&r.click();return !!r})()');
+    if(!opened)return{ok:false,observed:'no group chat to use (the HELP group was not in the list)',shots:[await shot('reply-picture-nogroup')]};
+    await until(()=>present('#messageBox'),'group chat open',20000);
+    const before=await js('document.querySelectorAll("#chatArea .attachment-media-open").length');
+    await js(`(()=>{const b=atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const f=new File([u],"photo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);const box=document.querySelector("#messageBox");box.focus();box.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}));return true})()`);
+    await until(async()=>(await js('document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)").length'))>before,'photo in the group',45000);
+    await hideKeyboard().catch(()=>{});await sleep(1500);
+    /* Press and hold the photo's message on its time/status line, not on the photo itself (a tap on the photo opens
+     * it large). */
+    await js('(()=>{const b=[...document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)")].pop();const row=b.closest(".pending-message-action")||b.closest(".msg-row");const m=row&&(row.querySelector(".msg-meta")||row.querySelector(".meta"));(m||row||b).classList.add("probe-hold");return true})()');
+    for(let i=0;i<2&&!(await present('#modalReply'));i++){const p=await screenPoint('.probe-hold');if(!p)throw new Error('photo not on screen');await longPressAt(p);await sleep(1200);if(await present('.attachment-media-viewer')){await d.press('#modalCancel').catch(()=>{});await sleep(800);}}
+    if(!(await present('#modalReply'))){const s=await shot('reply-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Reply button after pressing and holding the photo',shots:[s]};}
+    await d.press('#modalReply');await sleep(800);
+    await d.fill('#messageBox','Nice 505');await d.press('#sendBtn');
+    await until(async()=>/Nice 505/.test(await js('[...document.querySelectorAll("#chatArea .msg-row")].slice(-1)[0]?.innerText||""')),'reply in the chat',30000);
+    await until(()=>present('#chatArea .reply-thumb img'),'small photo in the quote',20000).catch(()=>{});
+    const thumb=await present('#chatArea .reply-thumb img');
+    const s1=await shot('reply-picture');
+    let large=false;
+    if(thumb){const tp=await screenPoint('.reply-thumb');if(tp){await tapAt(tp);await sleep(2000);large=await present('.attachment-media-viewer');const s2=await shot('reply-picture-large');if(large)await d.press('#modalCancel').catch(()=>{});}}
+    await toMessages();
+    return{ok:thumb&&large,observed:`small photo in the reply quote: ${thumb}; tapping it opened the photo large: ${large}`,shots:[s1]};
+  });
+
   /* ---- KISS HELP (1.1.83): Choose → tick → Save; red HELP bar; hold 2 s; red "HELP is sent";
    * Write a message → the HELP chat; helper answers → green "<name> is coming"; I'm OK now. ---- */
   await check('HELP-SETTINGS','Settings → HELP: the contacts list is closed; tap "Choose HELP contacts", tick Simulator Bob, Save','list closed at first; "Saved."; the server has Bob as the only HELP contact',async()=>{
