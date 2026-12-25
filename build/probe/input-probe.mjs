@@ -949,13 +949,19 @@ if(label==='fix'){
      * screen first took ~1 s and the taps came after it was gone. Now, like a person waiting with a finger ready: tap
      * the banner spot (height 95, then 70) every half second from 0.8 s after sending, for up to 20 s, and stop the
      * moment FIDUNIO is in front. Settings stays in front otherwise (a tap at that height there does nothing). */
-    const t0=Date.now();const tapped=[];let inFront='';let n=0;
+    const tapped=[];let inFront='';let n=0;
     try{d.shot(path.join(out,`banner-${pushN}-start.png`));}catch{}
-    await sleep(800);
-    while(Date.now()-t0<20000){
-      const y=n%3===2?70:95;idb('ui','tap',String(x),String(y));n++;
-      await sleep(450);
-      if(n%2===0){inFront=appInFront();if(/FIDUNIO/i.test(inFront)){tapped.push(`FIDUNIO came up after ${((Date.now()-t0)/1000).toFixed(1)} s`);break;}}
+    /* 24 Dec (owner yes): on the Xcode 27 iPhone, iOS never showed the very first banner after notifications were
+     * switched on. If no FIDUNIO after 20 s, the HELP re-alert is sent (the same repeat the server sends while HELP is
+     * unanswered) and tapped the same way; the result says so. */
+    for(let round=1;round<=2&&!/FIDUNIO/i.test(inFront);round++){
+      if(round===2){run('xcrun',['simctl','push',UDID,APP,file]);tapped.push('no banner in 20 s: re-alert sent');}
+      const t0=Date.now();await sleep(800);
+      while(Date.now()-t0<20000){
+        const y=n%3===2?70:95;idb('ui','tap',String(x),String(y));n++;
+        await sleep(450);
+        if(n%2===0){inFront=appInFront();if(/FIDUNIO/i.test(inFront)){tapped.push(`FIDUNIO came up after ${((Date.now()-t0)/1000).toFixed(1)} s${round===2?' (re-alert)':''}`);break;}}
+      }
     }
     tapped.unshift(`${n} taps every 0.5 s at heights 95/70`);
     try{d.shot(path.join(out,`banner-${pushN}-end.png`));}catch{}
