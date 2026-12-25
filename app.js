@@ -3050,6 +3050,25 @@ function renderModal(){
     const close=()=>{state.modal=null;host.remove();render();};
     host.querySelector("#modalCancel").onclick=close;
     host.onclick=event=>{if(event.target===host)close();};
+    /* 1.1.91 (owner 25 Dec): with a picture open, a tap on the message box or a quick reply (Yes, No, OK...) used to be
+     * caught by the large view. Now that tap closes the large view and goes where the finger is: the message box gets
+     * the keyboard, a quick reply is sent. Taps on the picture itself or the X behave as before. */
+    host.addEventListener("click",event=>{
+      if(event.target.closest?.(".attachment-media-full,.attachment-media-close"))return;
+      const x=event.clientX,y=event.clientY;
+      host.style.pointerEvents="none";
+      const under=document.elementFromPoint(x,y);
+      host.style.pointerEvents="";
+      const box=under?.closest?.("#messageBox");
+      const quick=under?.closest?.(".composer-wrap button,.quick-row button");
+      if(!box&&!quick)return;
+      event.stopImmediatePropagation();
+      close();
+      const again=box?document.querySelector("#messageBox"):null;
+      if(again){again.focus();return;}
+      const target=document.elementFromPoint(x,y)?.closest?.(".composer-wrap button,.quick-row button");
+      if(target)target.click();
+    },true);
   } else if(modal.type==="notificationInbox"){
     host.innerHTML=`
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="notificationInboxTitle">
