@@ -1,3 +1,8 @@
+## 1.1.91 (owner 25 Dec)
+
+- [x] Reply while a picture is open: tapping the message box closes the large view and opens the keyboard; quick replies work.
+- [x] HELP group message re-sent at once after a database hiccup (was stuck at Sending 40 s+).
+
 ## 1.1.90 (owner 24 Dec) — all fixes simulator tested on Xcode 27 (iPhone, iPad) and Android
 
 - [x] Edit a sent message works on every version: the edit is sent as a new encrypted message; older versions show "✏️ Edited: <text>".

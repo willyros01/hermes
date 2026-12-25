@@ -1,3 +1,9 @@
+## FIDUNIO 1.1.91 — reply while a picture is open — 2026-12-25
+
+- With a picture open in large view, tapping the message box closes it and brings up the keyboard; a quick reply is sent (owner 25 Dec).
+- A HELP group message still "Sending" after 8 s / 20 s reconnects and re-sends at once (a database hiccup held it 40 s+).
+- Simulator tested: iPhone and iPad on Xcode 27, Android (incl. a database pause during HELP).
+
 ## FIDUNIO 1.1.90 — HELP and sending fixes — 2026-12-24
 
 1.1.89 -> 1.1.90 (owner, 24 Dec). Simulator tested on Xcode 27 (iPhone, iPad) and Android.
