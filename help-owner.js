@@ -354,12 +354,12 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
   async function turnOnNotifications(btn){
     if(st.notifyDenied){notify.openSettings();return;}
     if(btn){btn.disabled=true;btn.textContent="Turning on…";}
-    let ok=false,why="";try{ok=await notify.turnOn();}catch(e){trace("turn on failed");why=String(e?.message||e).replace(/[.\s]+$/,"");}
+    let ok=false;try{ok=await notify.turnOn();}catch(e){trace("turn on failed "+String(e?.code||e?.message||e).slice(0,120));}
     await refreshReach();
     if(st.notifyOn===true)return;
     if(st.notifyDenied)return;   /* refused just now: the reminder now offers "Open Settings" */
     if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="Turn on";}
-    onError("Notifications could not be turned on"+(why?": "+why:"")+". Check the connection and try again.");
+    onError("Notifications could not be turned on. Check the connection and try again.");   /* plain words only (24 Dec) */
   }
 
   /* ---- the child's HELP screens ---- */
