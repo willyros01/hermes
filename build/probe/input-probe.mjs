@@ -533,8 +533,10 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
  * box like a person: the large view closes, the keyboard comes up, and the reply is sent. */
 await check('PICTURE-REPLY','Open the picture in large view, then tap the message box and type a reply','The large view closes, the message box has the keyboard, and the reply "Reply 404" is sent',async()=>{
   await until(()=>js('!!document.querySelector(".attachment-media-open")'),'a picture to open',30000);
-  await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.setAttribute("data-probe-pic","1");b.scrollIntoView({block:"center"});return true})()');await sleep(700);
-  await tapAt(await screenPoint('[data-probe-pic="1"]'));
+  /* screenPoint takes a selector starting with "." or "#": mark the newest picture with a class (24 Dec fix). */
+  await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.classList.add("probe-pic");return true})()');
+  const pp=await screenPoint('.probe-pic');if(!pp)throw new Error('the picture could not be found on screen');
+  await tapAt(pp);
   await until(()=>present('.attachment-media-viewer'),'large view open',15000);
   const s1=await shot('picture-large-view');
   const bp=await screenPoint('#messageBox');await tapAt(bp);await sleep(1500);
