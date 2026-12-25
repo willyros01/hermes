@@ -34,7 +34,8 @@ import {
   deleteCloudConversationForEveryone,
   setCloudMessageReaction,
   readFidunioFeatures,
-  writeMyPresence
+  writeMyPresence,
+  nudgeCloudConnection
 } from "./firebase.js";
 import {encodeEditMessage,parseEditMessage,projectEditedMessages,visibleEditText} from "./message-edit-policy.js";
 import {createPresenceOwner,presenceIsOnline} from "./presence-owner.js";
@@ -1482,6 +1483,9 @@ async function sendHelpGroupText(groupId,text){
   await queueGroupTextForApp({groupId:c.id,messageId:m.id,text,time:m.time,disappearAfterSeconds:null,persistEncryptedOutbox:persistGroupOutboxPayload});
   await persistState();
   render({background:true});
+  /* 1.1.91 (simulator, 25 Dec): one database hiccup left the HELP group message at "Sending…" for over 40 s while
+   * the library waited to re-send. If it is still not sent after 8 s (and again after 20 s), re-send at once. */
+  for(const after of [8000,20000])setTimeout(()=>{const row=(state.messages[c.id]||[]).find(x=>x.id===m.id);if(row&&row.state==="sending"){console.warn("HELP group message still sending; reconnecting to re-send now");nudgeCloudConnection().catch(()=>{});}},after);
   if(state.online)await flushQueuedAfterAuthoritativeReconcile();
 }
 function findHelpGroup(ownerUid){
