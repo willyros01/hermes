@@ -6,14 +6,15 @@
 | COPY | Press and hold a message, tap Copy | sheet offers Copy; the phone clipboard then holds the message text | Copy button present; clipboard now: "Copy test 4417" | as expected |
 | SELECT-TEXT | Press and hold a message, Select Text, press and hold one word, tap Copy, then Done | only that word is copied; Done goes back to the same chat | marked: "Copy"; copied: "Copy"; after Done: same chat | as expected |
 | LINK | Send "Visit https://example.com today", tap the link: Cancel, then tap again: Open | "Open this link?" first; Cancel stays in the chat; Open shows the web page outside FIDUNIO | asked first: true; Cancel stayed in chat: true; after Open: Safari is running (opened by FIDUNIO) | as expected |
-| LINK-PREVIEW | The message "Visit https://example.com today" is in the chat | a preview card under the link with the page title "Example Domain" (read by the phone itself) | preview shown: "Example Domain example.com"; page reads: ["02:47:36 example.com read 577 characters"] | as expected |
+| LINK-PREVIEW | The message "Visit https://example.com today" is in the chat | a preview card under the link with the page title "Example Domain" (read by the phone itself) | preview shown: "Example Domain example.com"; page reads: ["18:32:46 example.com read 577 characters"] | as expected |
 | EDIT | Send "Edit me 101"; press and hold it, tap Edit, change it to "Edited 202", tap Save | the message now reads "Edited 202" with the word "Edited" (no extra bubble); the server has ONE new encrypted message (the edit, readable by older versions) and the original untouched; no plain text on the server | Save button visible above the keyboard: true; message under the box: ""; box started with "Edit me 101"; chat shows new text: true, old text gone: true; extra "✏️ Edited" bubble on screen: no; server: 1 new encrypted message(s), 0 changed; plain text on server: no | as expected |
 | ONLINE | Bob opens FIDUNIO (his phone writes "online"); a little later he leaves it (writes "away") | green dot on Bob and "Online" in the chat header while he is online; both gone when he leaves; Alice's own phone tells the server she is online | header "Online" when Bob is online: true; gone when he leaves: true; green dot in the list: true; Alice's own mark on the server: online | as expected |
 | FEATURES-OFF | Remove the features switch from the database (as before the owner runs the script); restart FIDUNIO; Bob tries to mark himself online; Alice sends "Off test 303" and presses and holds it | no green dot and no "Online"; Bob's online write is refused by the database; Alice's phone writes no online mark; Edit is still offered (it needs no switch); no error messages | Bob's online write refused: true; "Online" in header: false; green dot: false; Alice wrote an online mark: false; Edit offered: true; pop-ups: none; related warnings: none | as expected |
 | SETTINGS-STEADY | Open Settings and touch nothing; measure where the buttons are at 0.3, 1, 2, 4 and 8 seconds | the buttons stay in place (moved less than 5 points) once Settings shows | button position (points) at 0.3 s, 1 s, 2 s, 4 s, 8 s: 821, 821, 821, 821, 821; first shown at 0.3 s; moved 0 points | as expected |
 | PROFILE-PICTURE | Settings → Profile: tap "Choose picture", pick a wide photo, then Save Profile; Bob also has a picture | the photo is fitted into the round picture at once; after Save the server keeps a small picture (no web link typed); Bob's picture shows in the chat list | no web-link box: true; fitted picture: 192x192 ("Tap Save Profile to keep it."); save: "Profile updated."; server picture: data:image/jpeg;base64,… 2019 characters; Bob's picture in the list: true | as expected |
 | PASTE | Press and hold the message box, tap the phone's Paste | the copied text appears in the message box | simulator clipboard set; box visible above the keyboard (box bottom 38, visible height 478); Paste offered; tries: page numbers minus the scroll (y 12): no Paste / page numbers as they are (y 408): Paste offered; numbers: {"rawTop":382,"rawBottom":434,"left":64,"width":268,"offsetTop":396,"scrollY":396,"boxTop":-14,"boxBottom":38,"visibleHeight":478,"pageHeight":478,"focused":"messageBox"}; message box now: "Paste test 2286" | as expected |
-| PICTURE-PASTE | A paste that carries a picture (what an iPhone sticker sends) | FIDUNIO sends it as a photo, and it really reaches the other person: it shows "Sent" and is on the server | bubble shown: true (3:01 AM Sent); shows Sent: true; on the server: true (5 → 6 messages); stuck-message warnings: none; retried and recovered: 0 | as expected |
+| PICTURE-PASTE | A paste that carries a picture (what an iPhone sticker sends) | FIDUNIO sends it as a photo, and it really reaches the other person: it shows "Sent" and is on the server | bubble shown: true (6:46 PM Sent); shows Sent: true; on the server: true (5 → 6 messages); stuck-message warnings: none; retried and recovered: 0 | as expected |
+| PICTURE-REPLY | Open the picture in large view, then tap the message box and type a reply | The large view closes, the message box has the keyboard, and the reply "Reply 404" is sent | TEST ERROR: timed out: large view open | **DIFFERENT** |
 | GRACE | Switch to another app for ~15 s, then back | FIDUNIO opens unlocked (5 min grace) | unlocked | as expected |
 | HELP-FIRST-NO-CHAT | First HELP ever, to Simulator Carol, who has NEVER chatted with Alice: choose Carol only, Save, hold HELP 3 s | "HELP is sent", no error message anywhere (screen or pop-up); the server has the alert and the HELP message in a new Alice–Carol chat | settings: "Saved."; screen: "HELP is sent Simulator Carol is being called. Stay where you are. You: HELP You: My location Open in Maps Send I'm OK now"; pop-ups: none; warnings/errors in the app: none; server: alert open for Carol, HELP message in new chat: yes | as expected |
 | HELP-FIRST-GROUP | First HELP to TWO contacts who never chatted with Alice (Carol and Simulator Owner): choose both, Save, hold HELP 3 s | "HELP is sent", no error message anywhere; the server has the alert for both and the HELP message in a new HELP group | settings: "Saved."; screen: "HELP is sent Simulator Carol and Simulator Owner are being called. Stay where you are. You: HELP Open in Maps Send I'm OK now"; pop-ups: none; warnings/errors in the app: none; server: alert open for both, HELP group: made, HELP message in it: yes | as expected |
@@ -25,18 +26,18 @@
 | HELP-SEND | Press and hold the HELP button for 3 seconds; allow location when the phone asks | red "HELP is sent — Simulator Bob is being called", the conversation on the same screen, "I'm OK now"; server has an open alert for Bob | screen: "HELP is sent Simulator Bob is being called. Stay where you are. You: HELP Open in Maps Send I'm OK now"; location prompts answered: none shown; server: open alert for Bob | as expected |
 | HELP-WRITE | On the same HELP screen: type "Help chat 7731" in the big box and tap Send | the message shows in the conversation on the HELP screen (no separate chat screen) | conversation on HELP screen: You: HELP Open in Maps You: Help chat 7731; reached the server: yes (13→14); app warnings: - | as expected |
 | HELP-COMING-SEEN | Alice starts typing "draft 88" (not sent); Bob answers "I'm coming" (from his phone) | green "Simulator Bob is coming" on the same screen; the conversation and the unsent "draft 88" are still there | green: true; screen: "Simulator Bob is coming Stay where you are. You: HELP Open in Maps You: Help cha"; unsent text kept: "draft 88"; conversation still shown: true | as expected |
-| HELP-OK | Tap "I'm OK now", then open the regular chat with Bob | the alert closes (server: safe); the regular chat has everything from the HELP screen: HELP, "Help chat 7731", "I'm OK now" | server: safe; bar: "HELP"; regular chat has HELP + message + OK: true (HELP contacts. 3:08 AM Sent You are now one of my HELP contacts. 3:08 AM Sent HELP Open in Maps 3:09 AM Sent Help chat 7731 3:10 AM Sent I'm OK now 3:10 AM Sent) | as expected |
-| HELP-INCOMING | The chat with Bob is made as if BOB started it (member order Bob, Alice). Bob sends HELP to Alice; Alice taps "I'm coming", types "On my way 5512" and taps Send | red "Simulator Bob needs HELP" opens by itself; after "I'm coming" the conversation is on the same screen; the message is sent (no "Conversation could not be started"); the server has Alice's answer | chat made by Bob first: true; opened: "‹ Simulator Bob needs HELP Sent at 3:10 AM Location is on it"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512; "could not be started": false | as expected |
-| HELP-RESUME | Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — back from the background (no PIN) — and taps nothing | the red "Simulator Bob needs HELP" screen is there by itself | screen: helpAlert "‹ Simulator Bob needs HELP Sent at 3:11 AM Location is on it"; HELP trace ["03:08:41 settings card contacts=0","03:08:44 settings card contacts=0","03:08:50 settings snapshot exists=true cache=false pending=true contacts=1","03:08:50 settings applied (this phone's save) contacts=1","03:08:50 saved contacts=1","03:08:51 settings snapshot exists=true cache=false pending=false contacts=1","03:08:51 contact chat ready IykufP","03:08:51 settings card contacts=1 (Saved.)","03:09:39 HELP message: location included","03:11:21 HELP contact of 1"] | as expected |
-| HELP-RESUME-RESTART | Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — FIDUNIO restarted and unlocked with the PIN — and taps nothing | the red "Simulator Bob needs HELP" screen is there by itself | screen: helpAlert "‹ Simulator Bob needs HELP Sent at 3:11 AM Location is on it"; HELP trace ["03:12:24 start","03:12:24 stop","03:12:24 settings snapshot exists=true cache=false pending=false contacts=1","03:12:24 settings applied (server read) contacts=1","03:12:25 reach saved false","03:12:25 HELP contact of 1"] | as expected |
-| HELP-REMINDER | Bob chose Alice as a HELP contact; notifications were never turned on on this phone. Switch away and back | a red reminder on Messages: "Turn on notifications to hear HELP." with one button "Turn on" | reminder: "Turn on notifications to hear HELP. Turn on"; trace ["03:12:24 stop","03:12:24 settings snapshot exists=true cache=false pending=false contacts=1","03:12:24 settings applied (server read) contacts=1","03:12:25 reach saved false","03:12:25 HELP contact of 1","03:12:44 HELP contact of 1"] | as expected |
-| HELP-TURN-ON | Tap "Turn on" and allow notifications when the phone asks | the phone asks once; after Allow the reminder goes away (or, if the test server cannot register this simulator, a clear message says why) | phone asked: Allow; reminder still shown: "Turn on notifications to hear HELP. Turn on"; message: Notifications could not be turned on. Check the connection and try again.; server reach: {"20a45a64-852a-45c5-928d-23e994199794":false} | as expected |
-| HELP-TAP-ALARM | Bob sends HELP; Alice sees it and goes back to Messages; FIDUNIO goes to the background; the HELP alarm notification arrives and Alice taps it | FIDUNIO opens on the big red "Simulator Bob needs HELP" screen (not the regular chat) | tapped where the banner shows (16 taps every 0.5 s at heights 95/70, no banner in 20 s: re-alert sent, FIDUNIO came up after 6.1 s (re-alert)) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: helpAlert "‹ Simulator Bob needs HELP Sent at 3:13 AM Location is on it" | as expected |
-| HELP-TAP-CHAT | Same HELP still on: back to Messages, background; the CHAT notification of a message in the HELP conversation arrives and Alice taps it | the big red HELP screen opens (not the regular chat) | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 5.4 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: helpAlert "‹ Simulator Bob needs HELP Sent at 3:13 AM Location is on it" | as expected |
-| HELP-TAP-CHAT-AFTER | Bob taps "I'm OK now" (HELP over); Alice taps a chat notification from Bob | the regular chat with Bob opens, as usual | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 7.9 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: chat | as expected |
-| HELP-TAP-CHAT-FIRST | FIDUNIO asleep in the background; Bob sends HELP; Alice taps the CHAT notification first (FIDUNIO has not seen the HELP yet) | the big red "Simulator Bob needs HELP" screen opens, not the regular chat | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 4.6 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: red HELP screen; ["03:15:24 server HELP check: helping 0, sending 0","03:16:09 server HELP check: helping 1, sending 0","03:16:09 opened from notification"] | as expected |
-| HELP-CUT-CHAT | Your iPad's case: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the regular CHAT notification | on 1.1.88 the regular chat opens — this reproduces your iPad (proof the test matches the real situation). After the server change this notification is not sent at all. | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 6.7 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen while the database was not answering: the regular chat | as expected |
-| HELP-CUT-ALARM | FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later | the red "Simulator Bob needs HELP" screen opens as soon as the database answers — never the regular chat | tapped where the banner shows (4 taps every 0.5 s at heights 95/70, FIDUNIO came up after 10.3 s) with the Settings app in front; in front before: [" ","3:18 AM","Return to FIDUNIO"]; while the database was not answering: messages; after it answered: the red HELP screen (after 1 s); HELP trace ["03:17:01 server HELP check: helping 0, sending 0","03:17:16 notify status failed","03:17:24 HELP contact of 1","03:18:08 server HELP check: helping 0, sending 0","03:18:23 notify status failed","03:18:33 HELP contact of 1"] | as expected |
+| HELP-OK | Tap "I'm OK now", then open the regular chat with Bob | the alert closes (server: safe); the regular chat has everything from the HELP screen: HELP, "Help chat 7731", "I'm OK now" | server: safe; bar: "HELP"; regular chat has HELP + message + OK: true (HELP contacts. 6:54 PM Sent You are now one of my HELP contacts. 6:54 PM Sent HELP Open in Maps 6:55 PM Sent Help chat 7731 6:56 PM Sent I'm OK now 6:56 PM Sent) | as expected |
+| HELP-INCOMING | The chat with Bob is made as if BOB started it (member order Bob, Alice). Bob sends HELP to Alice; Alice taps "I'm coming", types "On my way 5512" and taps Send | red "Simulator Bob needs HELP" opens by itself; after "I'm coming" the conversation is on the same screen; the message is sent (no "Conversation could not be started"); the server has Alice's answer | chat made by Bob first: true; opened: "‹ Simulator Bob needs HELP Sent at 6:57 PM Location is on it"; server: Alice is coming; conversation: You: I'm OK now You: I'm coming You: On my way 5512; "could not be started": false | as expected |
+| HELP-RESUME | Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — back from the background (no PIN) — and taps nothing | the red "Simulator Bob needs HELP" screen is there by itself | screen: helpAlert "‹ Simulator Bob needs HELP Sent at 6:57 PM Location is on it"; HELP trace ["18:54:48 settings card contacts=0","18:54:51 settings card contacts=0","18:54:57 settings snapshot exists=true cache=false pending=true contacts=1","18:54:57 settings applied (this phone's save) contacts=1","18:54:57 saved contacts=1","18:54:57 settings snapshot exists=true cache=false pending=false contacts=1","18:54:57 contact chat ready XRV0TG","18:54:57 settings card contacts=1 (Saved.)","18:55:44 HELP message: location included","18:57:46 HELP contact of 1"] | as expected |
+| HELP-RESUME-RESTART | Bob sends HELP while FIDUNIO is in the background; Alice opens FIDUNIO again — FIDUNIO restarted and unlocked with the PIN — and taps nothing | the red "Simulator Bob needs HELP" screen is there by itself | screen: helpAlert "‹ Simulator Bob needs HELP Sent at 6:58 PM Location is on it"; HELP trace ["18:58:53 start","18:58:53 stop","18:58:53 settings snapshot exists=true cache=false pending=false contacts=1","18:58:53 settings applied (server read) contacts=1","18:58:53 reach saved false","18:58:59 HELP contact of 1"] | as expected |
+| HELP-REMINDER | Bob chose Alice as a HELP contact; notifications were never turned on on this phone. Switch away and back | a red reminder on Messages: "Turn on notifications to hear HELP." with one button "Turn on" | reminder: "Turn on notifications to hear HELP. Turn on"; trace ["18:58:53 stop","18:58:53 settings snapshot exists=true cache=false pending=false contacts=1","18:58:53 settings applied (server read) contacts=1","18:58:53 reach saved false","18:58:59 HELP contact of 1","18:59:17 HELP contact of 1"] | as expected |
+| HELP-TURN-ON | Tap "Turn on" and allow notifications when the phone asks | the phone asks once; after Allow the reminder goes away (or, if the test server cannot register this simulator, a clear message says why) | phone asked: Allow; reminder still shown: "Turn on notifications to hear HELP. Turn on"; message: Notifications could not be turned on. Check the connection and try again.; server reach: {"aea61388-250c-4606-a803-63ca9a418dba":false} | as expected |
+| HELP-TAP-ALARM | Bob sends HELP; Alice sees it and goes back to Messages; FIDUNIO goes to the background; the HELP alarm notification arrives and Alice taps it | FIDUNIO opens on the big red "Simulator Bob needs HELP" screen (not the regular chat) | tapped where the banner shows (16 taps every 0.5 s at heights 95/70, no banner in 20 s: re-alert sent, FIDUNIO came up after 5.8 s (re-alert)) with the Settings app in front; in front before: [""]; screen: helpAlert "‹ Simulator Bob needs HELP Sent at 6:59 PM Location is on it" | as expected |
+| HELP-TAP-CHAT | Same HELP still on: back to Messages, background; the CHAT notification of a message in the HELP conversation arrives and Alice taps it | the big red HELP screen opens (not the regular chat) | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 5.4 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: helpAlert "‹ Simulator Bob needs HELP Sent at 6:59 PM Location is on it" | as expected |
+| HELP-TAP-CHAT-AFTER | Bob taps "I'm OK now" (HELP over); Alice taps a chat notification from Bob | the regular chat with Bob opens, as usual | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 6.9 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: chat | as expected |
+| HELP-TAP-CHAT-FIRST | FIDUNIO asleep in the background; Bob sends HELP; Alice taps the CHAT notification first (FIDUNIO has not seen the HELP yet) | the big red "Simulator Bob needs HELP" screen opens, not the regular chat | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 6.6 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen: red HELP screen; ["19:01:14 opened from notification","19:01:49 server HELP check: helping 0, sending 0","19:02:37 server HELP check: helping 0, sending 0"] | as expected |
+| HELP-CUT-CHAT | Your iPad's case: FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the regular CHAT notification | on 1.1.88 the regular chat opens — this reproduces your iPad (proof the test matches the real situation). After the server change this notification is not sent at all. | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 5.0 s) with the Settings app in front; in front before: ["Settings","Settings",""]; screen while the database was not answering: the red HELP screen | **DIFFERENT** |
+| HELP-CUT-ALARM | FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later | the red "Simulator Bob needs HELP" screen opens as soon as the database answers — never the regular chat | tapped where the banner shows (2 taps every 0.5 s at heights 95/70, FIDUNIO came up after 5.1 s) with the Settings app in front; in front before: ["Settings","Settings",""]; while the database was not answering: messages; after it answered: the red HELP screen (after 1 s); HELP trace ["19:03:26 opened from notification","19:03:41 notify status failed","19:03:47 HELP contact of 1","19:04:28 server HELP check: helping 0, sending 0","19:04:43 notify status failed","19:04:53 HELP contact of 1"] | as expected |
 | HELP-REACH | Alice's Settings → HELP with Bob chosen; Bob's notifications not confirmed, then Bob turns them on (from his phone) | first: "Simulator Bob can't hear HELP yet."; after Bob turns them on and Settings is opened again: no warning | before: "Simulator Bob can't hear HELP yet."; after: "no warning" | as expected |
 | HELP-SIGNOUT | Settings: Sign Out button | no PIN asked for Sign Out (protection removed); not tapped | Sign Out shown: true; Protect/Test removed: true | as expected |
 
@@ -104,114 +105,114 @@
 
 ![20-picture-paste.png](20-picture-paste.png)
 
-### GRACE — 21-back-after-15s.png
+### GRACE — 22-back-after-15s.png
 
-![21-back-after-15s.png](21-back-after-15s.png)
+![22-back-after-15s.png](22-back-after-15s.png)
 
-### HELP-FIRST-NO-CHAT — 22-help-first-no-chat.png
+### HELP-FIRST-NO-CHAT — 23-help-first-no-chat.png
 
-![22-help-first-no-chat.png](22-help-first-no-chat.png)
+![23-help-first-no-chat.png](23-help-first-no-chat.png)
 
-### HELP-FIRST-GROUP — 23-help-first-group.png
+### HELP-FIRST-GROUP — 24-help-first-group.png
 
-![23-help-first-group.png](23-help-first-group.png)
+![24-help-first-group.png](24-help-first-group.png)
 
-### HELP-SETTINGS — 24-help-settings-closed.png
+### HELP-SETTINGS — 25-help-settings-closed.png
 
-![24-help-settings-closed.png](24-help-settings-closed.png)
+![25-help-settings-closed.png](25-help-settings-closed.png)
 
-### HELP-SETTINGS — 25-help-settings-saved.png
+### HELP-SETTINGS — 26-help-settings-saved.png
 
-![25-help-settings-saved.png](25-help-settings-saved.png)
+![26-help-settings-saved.png](26-help-settings-saved.png)
 
-### HELP-SAVE-REPEAT — 26-help-save-repeat.png
+### HELP-SAVE-REPEAT — 27-help-save-repeat.png
 
-![26-help-save-repeat.png](26-help-save-repeat.png)
+![27-help-save-repeat.png](27-help-save-repeat.png)
 
-### HELP-BAR — 27-help-bar.png
+### HELP-BAR — 28-help-bar.png
 
-![27-help-bar.png](27-help-bar.png)
+![28-help-bar.png](28-help-bar.png)
 
-### HELP-QUICK-TAP — 28-help-quick-tap.png
+### HELP-QUICK-TAP — 29-help-quick-tap.png
 
-![28-help-quick-tap.png](28-help-quick-tap.png)
+![29-help-quick-tap.png](29-help-quick-tap.png)
 
-### HELP-DARK — 29-help-dark.png
+### HELP-DARK — 30-help-dark.png
 
-![29-help-dark.png](29-help-dark.png)
+![30-help-dark.png](30-help-dark.png)
 
-### HELP-SEND — 30-help-sent.png
+### HELP-SEND — 31-help-sent.png
 
-![30-help-sent.png](30-help-sent.png)
+![31-help-sent.png](31-help-sent.png)
 
-### HELP-WRITE — 31-help-chat-on-screen.png
+### HELP-WRITE — 32-help-chat-on-screen.png
 
-![31-help-chat-on-screen.png](31-help-chat-on-screen.png)
+![32-help-chat-on-screen.png](32-help-chat-on-screen.png)
 
-### HELP-COMING-SEEN — 32-help-coming.png
+### HELP-COMING-SEEN — 33-help-coming.png
 
-![32-help-coming.png](32-help-coming.png)
+![33-help-coming.png](33-help-coming.png)
 
-### HELP-OK — 33-help-ok-regular-chat.png
+### HELP-OK — 34-help-ok-regular-chat.png
 
-![33-help-ok-regular-chat.png](33-help-ok-regular-chat.png)
+![34-help-ok-regular-chat.png](34-help-ok-regular-chat.png)
 
-### HELP-INCOMING — 34-help-incoming.png
+### HELP-INCOMING — 35-help-incoming.png
 
-![34-help-incoming.png](34-help-incoming.png)
+![35-help-incoming.png](35-help-incoming.png)
 
-### HELP-INCOMING — 35-help-im-coming-chat.png
+### HELP-INCOMING — 36-help-im-coming-chat.png
 
-![35-help-im-coming-chat.png](35-help-im-coming-chat.png)
+![36-help-im-coming-chat.png](36-help-im-coming-chat.png)
 
-### HELP-RESUME — 36-help-resume.png
+### HELP-RESUME — 37-help-resume.png
 
-![36-help-resume.png](36-help-resume.png)
+![37-help-resume.png](37-help-resume.png)
 
-### HELP-RESUME-RESTART — 37-help-resume-restart.png
+### HELP-RESUME-RESTART — 38-help-resume-restart.png
 
-![37-help-resume-restart.png](37-help-resume-restart.png)
+![38-help-resume-restart.png](38-help-resume-restart.png)
 
-### HELP-REMINDER — 38-help-reminder.png
+### HELP-REMINDER — 39-help-reminder.png
 
-![38-help-reminder.png](38-help-reminder.png)
+![39-help-reminder.png](39-help-reminder.png)
 
-### HELP-TURN-ON — 39-help-turn-on.png
+### HELP-TURN-ON — 40-help-turn-on.png
 
-![39-help-turn-on.png](39-help-turn-on.png)
+![40-help-turn-on.png](40-help-turn-on.png)
 
-### HELP-TAP-ALARM — 40-help-tap-alarm.png
+### HELP-TAP-ALARM — 41-help-tap-alarm.png
 
-![40-help-tap-alarm.png](40-help-tap-alarm.png)
+![41-help-tap-alarm.png](41-help-tap-alarm.png)
 
-### HELP-TAP-CHAT — 41-help-tap-chat.png
+### HELP-TAP-CHAT — 42-help-tap-chat.png
 
-![41-help-tap-chat.png](41-help-tap-chat.png)
+![42-help-tap-chat.png](42-help-tap-chat.png)
 
-### HELP-TAP-CHAT-AFTER — 42-help-tap-chat-after.png
+### HELP-TAP-CHAT-AFTER — 43-help-tap-chat-after.png
 
-![42-help-tap-chat-after.png](42-help-tap-chat-after.png)
+![43-help-tap-chat-after.png](43-help-tap-chat-after.png)
 
-### HELP-TAP-CHAT-FIRST — 43-help-tap-chat-first.png
+### HELP-TAP-CHAT-FIRST — 44-help-tap-chat-first.png
 
-![43-help-tap-chat-first.png](43-help-tap-chat-first.png)
+![44-help-tap-chat-first.png](44-help-tap-chat-first.png)
 
-### HELP-CUT-CHAT — 44-help-cut-chat.png
+### HELP-CUT-CHAT — 45-help-cut-chat.png
 
-![44-help-cut-chat.png](44-help-cut-chat.png)
+![45-help-cut-chat.png](45-help-cut-chat.png)
 
-### HELP-CUT-ALARM — 45-help-cut-alarm.png
+### HELP-CUT-ALARM — 46-help-cut-alarm.png
 
-![45-help-cut-alarm.png](45-help-cut-alarm.png)
+![46-help-cut-alarm.png](46-help-cut-alarm.png)
 
-### HELP-REACH — 46-help-reach-warning.png
+### HELP-REACH — 47-help-reach-warning.png
 
-![46-help-reach-warning.png](46-help-reach-warning.png)
+![47-help-reach-warning.png](47-help-reach-warning.png)
 
-### HELP-REACH — 47-help-reach-ok.png
+### HELP-REACH — 48-help-reach-ok.png
 
-![47-help-reach-ok.png](47-help-reach-ok.png)
+![48-help-reach-ok.png](48-help-reach-ok.png)
 
-### HELP-SIGNOUT — 48-help-settings-kiss.png
+### HELP-SIGNOUT — 49-help-settings-kiss.png
 
-![48-help-settings-kiss.png](48-help-settings-kiss.png)
+![49-help-settings-kiss.png](49-help-settings-kiss.png)
