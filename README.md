@@ -1,3 +1,12 @@
+## FIDUNIO 1.1.90 — HELP and sending fixes — 2026-12-24
+
+1.1.89 -> 1.1.90 (owner, 24 Dec). Simulator tested on Xcode 27 (iPhone, iPad) and Android.
+- HELP contacts: each new contact's chat is retried until it is made; Settings says plainly who is not reached yet (Jax, 21 Dec).
+- HELP message never waits more than 3 s for the location; the location follows in a "My location" card.
+- Sending: a message that never left the phone stays Waiting and is retried; plain words only, never the database's own error text.
+- Edit works for every version (edit sent as a new encrypted message).
+- iPhone: the message box stays above the keyboard.
+
 ## FIDUNIO 1.1.89 — profile picture, edit message, online mark, link previews — 2026-12-24
 
 1.1.88 -> 1.1.89 (owner to-do, go given 24 Dec 00:15).
