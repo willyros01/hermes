@@ -780,6 +780,43 @@ if(label==='fix'){
     return{ok,observed:`settings: "${saved}"; screen: "${t.replace(/\s+/g,' ').slice(0,160)}"; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; warnings/errors in the app: ${errs.length?JSON.stringify(errs.slice(-6)):'none'}; server: alert ${mine.length?'open for both':'MISSING'}, HELP group: ${gid?'made':'NOT made'}, HELP message in it: ${groupMsgs>0?'yes':'NO'}`,shots:[s]};
   });
 
+  /* 1.1.91 (owner 25 Dec): a database hiccup exactly while the HELP group message goes out. The test database is
+   * paused for 3 s the moment "HELP is sent" shows; the HELP message must still be on the server and show "Sent"
+   * within 15 s after it answers again (it sat at "Sending…" for 40 s+ before the fix). */
+  await check('HELP-GROUP-HICCUP','Carol and Owner as HELP contacts; hold HELP; the database stops answering for 3 s just as the HELP message goes out','the HELP message still reaches the HELP group (on the server, shows "Sent") within 15 s of the database answering again',async()=>{
+    const pidOf=()=>run('lsof',['-ti','tcp:8080','-sTCP:LISTEN']).split('\n')[0];
+    await toSettings();await openHelpContacts();
+    for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(k)await setBox(`.help-helpers label:nth-child(${k}) input`,true);}
+    await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);
+    const groupOf=()=>admin(async db=>(await getDocs(collection(db,'groups'))).docs.map(x=>({id:x.id,...x.data()})).find(x=>x.ownerUid===aliceUid&&String(x.name||'').startsWith('HELP'))).catch(()=>null);
+    const countIn=gid=>admin(async db=>(await getDocs(collection(db,'groups',gid,'messages'))).size).catch(()=>-1);
+    const g0=await groupOf();const before=g0?await countIn(g0.id):0;
+    await toMessages();await until(()=>present('#helpFab'),'HELP bar',20000);
+    await realTap('#helpFab');await until(()=>present('#helpHold'),'HELP screen',15000);
+    const hp=await screenPoint('#helpHold');await longPressAt(hp,3000);
+    await allowLocation(8000);
+    await until(()=>present('#helpOk'),'HELP is sent',30000);
+    const pid=pidOf();let resumedAt=0;
+    try{run('kill',['-STOP',pid]);log('DATABASE PAUSED for 3 s while the HELP message goes out');await sleep(3000);}
+    finally{run('kill',['-CONT',pid]);resumedAt=Date.now();log('DATABASE ANSWERS AGAIN');}
+    let after=before,shown='',g=g0;
+    while(Date.now()-resumedAt<15000){
+      g=g||await groupOf();if(g)after=await countIn(g.id);
+      shown=await js('document.querySelector(".help-shell")?.innerText||""').catch(()=>'');
+      if(after>before&&!/Sending/.test(shown))break;
+      await sleep(1000);
+    }
+    const took=((Date.now()-resumedAt)/1000).toFixed(1);
+    const s=await shot('help-group-hiccup');
+    const ok=after>before&&!/Sending/.test(shown)&&/HELP is sent/.test(shown);
+    if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
+    await toSettings();await openHelpContacts();
+    for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(k)await setBox(`.help-helpers label:nth-child(${k}) input`,false);}
+    await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});
+    await toMessages();
+    return{ok,observed:`HELP group messages on the server: ${before} → ${after} (${took} s after the database answered again); screen: "${shown.replace(/\s+/g,' ').slice(0,140)}"`,shots:[s]};
+  });
+
   /* ---- KISS HELP (1.1.83): Choose → tick → Save; red HELP bar; hold 2 s; red "HELP is sent";
    * Write a message → the HELP chat; helper answers → green "<name> is coming"; I'm OK now. ---- */
   await check('HELP-SETTINGS','Settings → HELP: the contacts list is closed; tap "Choose HELP contacts", tick Simulator Bob, Save','list closed at first; "Saved."; the server has Bob as the only HELP contact',async()=>{
