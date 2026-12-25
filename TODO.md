@@ -1,3 +1,13 @@
+## 1.1.90 (owner 24 Dec) — all fixes simulator tested on Xcode 27 (iPhone, iPad) and Android
+
+- [x] Edit a sent message works on every version: the edit is sent as a new encrypted message; older versions show "✏️ Edited: <text>".
+- [x] Online mark switched on by the owner's script `onl.txt` (Cloud Shell); until then it stays off.
+- [x] HELP contacts (Jax, 21 Dec): each new contact's chat is retried until made (Jocelyn's chat failed silently); Settings says plainly who is not reached yet.
+- [x] HELP message never waits more than 3 s for the location ("Allow location?" held it back 30 s on Jax's iPad); the location follows in a "My location" card.
+- [x] Sending: a message that never left the phone stays Waiting and is retried by itself, never Failed; plain words only, never the database's own error text (the "database failure" pop-up).
+- [x] iPhone: the message box stays above the keyboard (Paste reachable).
+- [ ] **Owner runs `onl.txt` in Cloud Shell** to switch on the Online mark; then Claude copies firestore.next.rules into firestore.rules.
+
 ## 1.1.89 (owner 24 Dec) — built and simulator tested; owner steps
 
 **RELEASED 24 Dec 2026:** TestFlight 1.1.89 (103) VALID (run 51575630995; GitHub had no Mac free for ~1.5 h, re-run until it got one); signed APK run 51575635199 success, Cuberoot publication dispatched; web main published. Final simulator run 51564302209: Android 43/43, iPad 8/8, iPhone 31 (Paste and notification-tap checks: simulator limits, same as 1.1.88 since 2 Dec).
