@@ -630,6 +630,19 @@ if(label==='fix'){
   log('Alice account found: '+(aliceUid?'yes':'NO'));
   const realTap=async sel=>{const p=await screenPoint(sel);if(!p)throw new Error(sel+' not on screen');await tapAt(p);};
   const toMessages=async()=>{for(let i=0;i<4&&!(await present('#newBtn'))&&!(await present('#tabletNewBtn'));i++){if(await present('#backBtn'))await realTap('#backBtn');else break;await sleep(1200);}};
+  /* 24 Dec (Xcode 27 run): "Choose HELP contacts" sits below the screen's bottom edge after a Save; a tap there missed
+   * and the list never opened (first-HELP clean-up). Scroll it into view first, then tap; up to 3 tries. */
+  const openHelpContacts=async()=>{
+    for(let i=0;i<3;i++){
+      if(await present('.help-helper'))return;
+      if(!(await present('#helpChoose')))await toSettings();
+      await js('(()=>{const b=document.querySelector("#helpChoose");if(b)b.scrollIntoView({block:"center"});return true})()').catch(()=>{});
+      await sleep(700);
+      await realTap('#helpChoose').catch(()=>{});
+      try{await until(()=>present('.help-helper'),'contacts list',8000);return;}catch{}
+    }
+    await until(()=>present('.help-helper'),'contacts list (after 3 tries)',5000);
+  };
   const toSettings=async()=>{await toMessages();await realTap((await present('#settingsBtn'))?'#settingsBtn':'#tabletSettingsBtn');await until(()=>present('#helpSettingsHost'),'HELP card in Settings',30000);await until(()=>js('!!document.querySelector("#helpChoose,#helpSave")'),'HELP card filled',20000);};
   /* Like a person: tap the switch's whole row (its label), then check it really changed. */
   const setBox=async(sel,want)=>{
@@ -655,7 +668,7 @@ if(label==='fix'){
   const carolUid=fixture.peers.find(p=>p.label==='Carol').uid;
   await check('HELP-FIRST-NO-CHAT','First HELP ever, to Simulator Carol, who has NEVER chatted with Alice: choose Carol only, Save, hold HELP 3 s','"HELP is sent", no error message anywhere (screen or pop-up); the server has the alert and the HELP message in a new Alice–Carol chat',async()=>{
     await toSettings();
-    await realTap('#helpChoose');await until(()=>present('.help-helper'),'contacts list',15000);
+    await openHelpContacts();
     const k=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Carol/.test(l.textContent))+1');
     if(!k)return{ok:false,observed:'Carol is not in the HELP contacts list',shots:[await shot('help-first-no-carol')]};
     await setBox(`.help-helpers label:nth-child(${k}) input`,true);
@@ -707,8 +720,7 @@ if(label==='fix'){
   const ownerUid=fixture.peers.find(p=>p.label==='Owner').uid;
   await check('HELP-FIRST-GROUP','First HELP to TWO contacts who never chatted with Alice (Carol and Simulator Owner): choose both, Save, hold HELP 3 s','"HELP is sent", no error message anywhere; the server has the alert for both and the HELP message in a new HELP group',async()=>{
     await toSettings();
-    if(!(await present('.help-helper')))await realTap('#helpChoose');
-    await until(()=>present('.help-helper'),'contacts list',15000);
+    await openHelpContacts();
     for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(!k)return{ok:false,observed:who+' is not in the HELP contacts list',shots:[await shot('help-group-missing')]};await setBox(`.help-helpers label:nth-child(${k}) input`,true);}
     await realTap('#helpSave');
     await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000);
@@ -736,8 +748,7 @@ if(label==='fix'){
     const ok=String(saved).trim()==='Saved.'&&/HELP is sent/.test(t)&&mine.length===1&&groupMsgs>0&&!popups.length&&!screenBad;
     if(await present('#helpOk')){await hideKeyboard().catch(()=>{});await realTap('#helpOk').catch(()=>{});await sleep(3000);}
     await toSettings();
-    if(!(await present('.help-helper')))await realTap('#helpChoose');
-    await until(()=>present('.help-helper'),'contacts list',15000);
+    await openHelpContacts();
     for(const who of ['Carol','Owner']){const k=await js(`[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/${who}/.test(l.textContent))+1`);if(k)await setBox(`.help-helpers label:nth-child(${k}) input`,false);}
     await realTap('#helpSave');await until(async()=>/Saved|Not saved/.test(await js('document.querySelector("#helpSettingsMsg")?.textContent||""')),'save result',30000).catch(()=>{});
     await toMessages();
@@ -750,7 +761,7 @@ if(label==='fix'){
     await toSettings();
     const closed=!(await present('.help-helper'))&&await present('#helpChoose');
     const s0=await shot('help-settings-closed');
-    await realTap('#helpChoose');await until(()=>present('.help-helper'),'contacts list',15000);
+    await openHelpContacts();
     const k=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Bob/.test(l.textContent))+1');
     if(!k)return{ok:false,observed:'Bob is not in the HELP contacts list',shots:[s0,await shot('help-settings')]};
     await setBox(`.help-helpers label:nth-child(${k}) input`,true);
