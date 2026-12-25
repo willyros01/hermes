@@ -2348,6 +2348,18 @@ function renderConversationMessages(msgs,c){
 /* Copy (2026-11-24, FID-COPYPASTE): press-and-hold opens FIDUNIO's own action
  * sheet, so the system text-selection menu never appears; Copy lives there.
  * Only the readable text is copied (never an attachment descriptor). */
+/* 1.1.92 (owner 25 Dec): "Cannot see the picture that you are replying to". A reply to a photo shows a small copy of
+ * that photo in the quote (tap it to see it large). Only this phone's own copy of the photo is used; nothing new is
+ * sent, so replies from older versions show it too. */
+function replyQuoteThumb(c,reply){
+  const orig=(state.messages[c.id]||[]).find(x=>String(x.id)===String(reply.replyToMessageId));
+  const od=orig&&parseAttachmentDescriptor(orig.text);
+  if(!od||od.kind!=="photo")return"";
+  const runtime=attachmentRuntime.get(attachmentRuntimeKey(c.id,orig.id));
+  if(!runtime){queueMicrotask(()=>loadAttachment(c.id,orig,od));return"";}
+  if(runtime.status!=="ready"||!runtime.result?.url)return"";
+  return`<button class="attachment-media-open reply-thumb" type="button" data-conversation-id="${esc(c.id)}" data-message-id="${esc(orig.id)}" aria-label="View the photo being replied to" style="flex:0 0 auto;padding:0;border:0;background:none"><img src="${esc(runtime.result.url)}" alt="Photo" style="width:56px;height:56px;object-fit:cover;border-radius:8px;display:block"></button>`;
+}
 function messageCopyText(m){
   if(!m||m.system||parseHelpCard(m.text))return"";
   const reply=parseGroupReplyDescriptor(m.text);
@@ -2443,7 +2455,7 @@ function renderBubble(m,c){
   const reply=helpCard?null:parseGroupReplyDescriptor(m.text);
   const descriptor=reply||helpCard?null:parseAttachmentDescriptor(m.text);
   let messageContent=helpCard?renderHelpCardBubble(helpCard):reply
-    ?`<div style="border-left:3px solid currentColor;padding:5px 8px;margin-bottom:7px;opacity:.82"><strong>${esc(reply.replyToSender)}</strong><div class="small-note">${esc(reply.replyPreview)}</div></div><div class="msg-text">${linkifyMessageText(reply.text)}</div>${linkPreviewFor(reply.text)}`
+    ?`<div class="reply-quote" style="border-left:3px solid currentColor;padding:5px 8px;margin-bottom:7px;opacity:.82;display:flex;gap:8px;align-items:center">${replyQuoteThumb(c,reply)}<div><strong>${esc(reply.replyToSender)}</strong><div class="small-note">${esc(reply.replyPreview)}</div></div></div><div class="msg-text">${linkifyMessageText(reply.text)}</div>${linkPreviewFor(reply.text)}`
     :`<div class="msg-text">${linkifyMessageText(m.text)}</div>${descriptorOrHelp(m.text)?"":linkPreviewFor(m.text)}`;
   if(descriptor){
     const key=attachmentRuntimeKey(c.id,m.id),runtime=attachmentRuntime.get(key);
