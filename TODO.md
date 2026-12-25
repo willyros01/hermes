@@ -6,7 +6,7 @@
 - [x] HELP message never waits more than 3 s for the location ("Allow location?" held it back 30 s on Jax's iPad); the location follows in a "My location" card.
 - [x] Sending: a message that never left the phone stays Waiting and is retried by itself, never Failed; plain words only, never the database's own error text (the "database failure" pop-up).
 - [x] iPhone: the message box stays above the keyboard (Paste reachable).
-- [ ] **Owner runs `onl.txt` in Cloud Shell** to switch on the Online mark; then Claude copies firestore.next.rules into firestore.rules.
+- [x] Owner ran `onl.txt` (25 Dec, SUCCESS): Online mark is on; firestore.rules now equals the deployed rules.
 
 ## 1.1.89 (owner 24 Dec) — built and simulator tested; owner steps
 
