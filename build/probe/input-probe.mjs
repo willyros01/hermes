@@ -534,10 +534,14 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
 await check('PICTURE-REPLY','Open the picture in large view, then tap the message box and type a reply','The large view closes, the message box has the keyboard, and the reply "Reply 404" is sent',async()=>{
   await until(()=>js('!!document.querySelector(".attachment-media-open")'),'a picture to open',30000);
   /* screenPoint takes a selector starting with "." or "#": mark the newest picture with a class (24 Dec fix). */
-  await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.classList.add("probe-pic");return true})()');
-  const pp=await screenPoint('.probe-pic');if(!pp)throw new Error('the picture could not be found on screen');
-  await tapAt(pp);
-  await until(()=>present('.attachment-media-viewer'),'large view open',15000);
+  /* The keyboard from the previous check covered the picture (iPhone): put it away first; up to 3 tries. */
+  for(let i=0;i<3&&!(await present('.attachment-media-viewer'));i++){
+    await hideKeyboard().catch(()=>{});await sleep(1200);
+    await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.classList.add("probe-pic");return true})()');
+    const pp=await screenPoint('.probe-pic');if(!pp)throw new Error('the picture could not be found on screen');
+    await tapAt(pp);await sleep(2500);
+  }
+  await until(()=>present('.attachment-media-viewer'),'large view open',10000);
   const s1=await shot('picture-large-view');
   const bp=await screenPoint('#messageBox');await tapAt(bp);await sleep(1500);
   const viewerGone=!(await present('.attachment-media-viewer'));
@@ -1133,7 +1137,9 @@ if(label==='fix'){
       finally{backDb(pid);}
       const s=await shot('help-cut-chat');
       await updateDoc(doc(bobDb,'helpAlerts',ref.id),{state:'safe',closedAt:serverTimestamp()});await sleep(3000);await toMessages();
-      return{ok:during==='chat',observed:`${how}; screen while the database was not answering: ${screenName(during)}`,shots:[s]};
+      /* 25 Dec: if FIDUNIO already heard of Bob's HELP before the database stopped, it rightly shows the red HELP
+       * screen instead of the chat (HELP comes first). Either screen is correct; the Messages list or nothing is not. */
+      return{ok:during==='chat'||during==='helpAlert',observed:`${how}; screen while the database was not answering: ${screenName(during)}`,shots:[s]};
     });
 
     await check('HELP-CUT-ALARM','FIDUNIO asleep, Bob sends HELP, the database is not answering yet, Alice taps the HELP notification (the only notification after the server change); the database answers again 20 s later','the red "Simulator Bob needs HELP" screen opens as soon as the database answers — never the regular chat',async()=>{
