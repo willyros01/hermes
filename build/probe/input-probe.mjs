@@ -534,7 +534,7 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
 await check('PICTURE-REPLY','Open the picture in large view, then tap the message box and type a reply','The large view closes, the message box has the keyboard, and the reply "Reply 404" is sent',async()=>{
   await until(()=>js('!!document.querySelector(".attachment-media-open")'),'a picture to open',30000);
   await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.setAttribute("data-probe-pic","1");b.scrollIntoView({block:"center"});return true})()');await sleep(700);
-  await realTap('[data-probe-pic="1"]');
+  await tapAt(await screenPoint('[data-probe-pic="1"]'));
   await until(()=>present('.attachment-media-viewer'),'large view open',15000);
   const s1=await shot('picture-large-view');
   const bp=await screenPoint('#messageBox');await tapAt(bp);await sleep(1500);
