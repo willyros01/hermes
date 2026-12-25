@@ -528,6 +528,25 @@ await check('PICTURE-PASTE','A paste that carries a picture (what an iPhone stic
   const shown=after>before,sent=/\bSent\b|\bRead\b/.test(text),onServer=serverAfter>serverBefore;
   return{ok:shown&&sent&&onServer&&!warns.length,observed:`bubble shown: ${shown} (${text.replace(/\s+/g,' ').slice(0,60)}); shows Sent: ${sent}; on the server: ${onServer} (${serverBefore} → ${serverAfter} messages); stuck-message warnings: ${warns.length?JSON.stringify(warns):'none'}; retried and recovered: ${retried.length}`,shots:[s]};
 });
+
+/* 1.1.91 (owner 25 Dec): "I cannot type a reply on a picture". With the picture open in large view, tap the message
+ * box like a person: the large view closes, the keyboard comes up, and the reply is sent. */
+await check('PICTURE-REPLY','Open the picture in large view, then tap the message box and type a reply','The large view closes, the message box has the keyboard, and the reply "Reply 404" is sent',async()=>{
+  await until(()=>js('!!document.querySelector(".attachment-media-open")'),'a picture to open',30000);
+  await js('(()=>{const b=[...document.querySelectorAll(".attachment-media-open")].pop();b.setAttribute("data-probe-pic","1");b.scrollIntoView({block:"center"});return true})()');await sleep(700);
+  await realTap('[data-probe-pic="1"]');
+  await until(()=>present('.attachment-media-viewer'),'large view open',15000);
+  const s1=await shot('picture-large-view');
+  const bp=await screenPoint('#messageBox');await tapAt(bp);await sleep(1500);
+  const viewerGone=!(await present('.attachment-media-viewer'));
+  const focused=await js('document.activeElement?.id||""');
+  if(focused==='messageBox'){await d.fill('#messageBox','Reply 404');await sleep(400);await d.press('#sendBtn');}
+  await sleep(4000);
+  const last=await js('[...document.querySelectorAll("#chatArea .msg-row")].slice(-1)[0]?.innerText||""');
+  const s2=await shot('picture-reply-sent');await hideKeyboard().catch(()=>{});
+  const sent=/Reply 404/.test(last);
+  return{ok:viewerGone&&focused==='messageBox'&&sent,observed:`large view closed: ${viewerGone}; message box has the keyboard: ${focused==='messageBox'} (focus on "${focused||'nothing'}"); reply in the chat: ${sent} ("${last.replace(/\s+/g,' ').slice(0,60)}")`,shots:[s1,s2]};
+});
 if(android){
   await check('KEYBOARD-GIF','A GIF handed over by the keyboard (fix branch: native hand-over event)','FIDUNIO sends it as a photo',async()=>{
     const before=await js('document.querySelectorAll("#chatArea .msg-row").length');
