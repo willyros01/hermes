@@ -10,7 +10,7 @@
  "page": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nYou: HELP\n\nSend\nI'm OK now",
  "popups": [],
  "warnings": [],
- "trace": "[\"17:50:14 HELP contact of 1\",\"17:50:16 settings card contacts=1\",\"17:50:17 settings card contacts=1\",\"17:50:18 settings card contacts=1\",\"17:50:29 settings snapshot exists=true cache=false pending=true contacts=4\",\"17:50:29 settings applied (this phone's save) contacts=4\",\"17:50:29 saved contacts=4\",\"17:50:29 settings snapshot exists=true cache=false pending=false contacts=4\",\"17:50:31 contact chat ready mDAFrH\",\"17:50:32 contact chat ready CBWJur\",\"17:50:34 contact chat ready 07o2Q1\",\"17:50:35 contact chat ready fKFHBP\",\"17:50:35 settings card contacts=4 (Saved.)\",\"17:50:59 HELP message: location follows later\"]",
+ "trace": "[\"20:34:37 reach saved false\",\"20:34:37 HELP contact of 1\",\"20:34:38 settings card contacts=1\",\"20:34:39 settings card contacts=1\",\"20:34:51 settings snapshot exists=true cache=false pending=true contacts=4\",\"20:34:51 settings applied (this phone's save) contacts=4\",\"20:34:51 saved contacts=4\",\"20:34:51 settings snapshot exists=true cache=false pending=false contacts=4\",\"20:34:53 contact chat ready 3wKCjN\",\"20:34:54 contact chat ready Pdv83g\",\"20:34:55 contact chat ready To7HqB\",\"20:35:09 contact chat ready yDammQ\",\"20:35:09 settings card contacts=4 (Saved.)\",\"20:35:26 HELP message: location follows later\"]",
  "server": {
   "alerts": 1,
   "groups": 1,
