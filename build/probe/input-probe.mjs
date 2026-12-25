@@ -15,6 +15,9 @@ if(fixture.project!=='demo-fidunio-simulator-tests')throw new Error('Refusing no
 const android=platform==='android';
 const d=await import(android?'../simulator/adb.mjs':'../simulator/sim.mjs');
 const APP='io.github.willyros01.fidunio';
+/* 25 Dec (Xcode 27): the simulator once refused to start its Settings app ("No such process") and the later checks
+ * lost FIDUNIO. Start Settings with up to 3 tries a few seconds apart. */
+function launchSettingsApp(){let last;for(let i=0;i<3;i++){try{return execFileSync('xcrun',['simctl','launch',process.env.UDID||'',"com.apple.Preferences"],{encoding:'utf8'});}catch(e){last=e;execFileSync('sleep',[String(3+i*3)]);}}throw last;}
 if(android)d.use(APP);
 const sleep=d.sleep;
 const run=(cmd,args)=>execFileSync(cmd,args,{encoding:'utf8',maxBuffer:64<<20}).trim();
@@ -32,6 +35,9 @@ async function until(fn,what,ms=60000){const end=Date.now()+ms;let last='';while
 const WARN_HOOK='(()=>{if(window.__allWarnOn)return true;window.__allWarnOn=1;window.__allWarn=[];const w=console.warn,e=console.error;const keep=(k,a)=>{try{window.__allWarn.push(new Date().toISOString().slice(11,19)+" "+k+": "+a.map(x=>x&&x.message?x.message:String(x)).join(" ").slice(0,220));}catch{}};console.warn=(...x)=>{keep("warn",x);w.apply(console,x);};console.error=(...x)=>{keep("error",x);e.apply(console,x);};return true})()';
 async function hiddenWarnings(){try{return await js('(()=>{const a=(window.__allWarn||[]).filter(x=>/outbox|decrypt/i.test(x));window.__allWarn=[];return JSON.stringify(a)})()').then(JSON.parse);}catch{return [];}}
 async function check(id,what,expected,fn){
+  /* 25 Dec: if FIDUNIO does not answer at the start of a check (left in the background by a failed step), bring it
+   * to the front first so one failure cannot knock over the checks after it. */
+  if(!android){try{await js('1');}catch{try{run('xcrun',['simctl','launch',UDID,APP]);await sleep(4000);await js('1');log('  (FIDUNIO was brought back to the front before this check)');}catch{}}}
   try{await js(WARN_HOOK);await hiddenWarnings();}catch{}
   log(`\n${id}: ${what}`);
   try{const r=await fn();results.push({id,what,expected,...r});log(`${r.ok?'AS EXPECTED':'DIFFERENT'} ${id} — observed: ${r.observed}`);}
@@ -181,7 +187,7 @@ if(process.env.PROBE_DEVICE==='ipad'){
   await check('IPAD-HELP-RESUME','Bob sends HELP to Alice while FIDUNIO is in the background (Home screen); Alice opens FIDUNIO again and taps nothing','the red "Simulator Bob needs HELP" screen is there by itself',async()=>{
     const bobDb=env.authenticatedContext(bobUid).firestore();
     await setDoc(doc(bobDb,'helpSettings',bobUid),{enabled:true,helperUids:[aliceUid],protected:false,updatedAt:serverTimestamp()});
-    try{idb('ui','button','HOME');}catch{run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);}
+    try{idb('ui','button','HOME');}catch{launchSettingsApp();}
     await sleep(4000);
     const ref=await addDoc(collection(bobDb,'helpAlerts'),{senderUid:bobUid,helperUids:[aliceUid],state:'open',test:false,acks:{},createdAt:serverTimestamp()});
     await sleep(15000);d.launch(APP);await sleep(5000);
@@ -589,7 +595,7 @@ if(android)await check('CAMERA','Photo → Take a Picture','the camera opens',as
 /* 5. LEAVE AND COME BACK within the grace period (default 5 min). */
 await check('GRACE','Switch to another app for ~15 s, then back','FIDUNIO opens unlocked (5 min grace)',async()=>{
   await unlockIfLocked();await touch();
-  if(android){adb('shell','am','start','-W','-n','com.android.settings/.Settings');}else{run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);}
+  if(android){adb('shell','am','start','-W','-n','com.android.settings/.Settings');}else{launchSettingsApp();}
   await sleep(15000);
   d.launch(APP);await sleep(4000);
   const s=await shot('back-after-15s');const locked=await isLocked();
@@ -982,7 +988,7 @@ if(label==='fix'){
    * tap is the same launch the phone makes for a tapped Firebase notification (am start with its data). */
   const dmId='dm_'+[aliceUid,bobUid].sort().join('_');
   /* Home screen (like pressing Home), so a notification banner shows on top and can be tapped. */
-  const goBackground=async()=>{if(android)adb('shell','input','keyevent','KEYCODE_HOME');else{try{idb('ui','button','HOME');}catch(e){log('home button: '+e.message);run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);}}await sleep(3000);};
+  const goBackground=async()=>{if(android)adb('shell','input','keyevent','KEYCODE_HOME');else{try{idb('ui','button','HOME');}catch(e){log('home button: '+e.message);launchSettingsApp();}}await sleep(3000);};
   const appAnswers=async ms=>{const end=Date.now()+ms;while(Date.now()<end){try{await js('1');return true;}catch{}await sleep(1500);}return false;};
   const comeBack=async()=>{d.launch(APP);await sleep(5000);await unlockIfLocked();};
   const routeNow=()=>js('document.body.dataset.route||""');
@@ -1003,7 +1009,7 @@ if(label==='fix'){
     fs.writeFileSync(file,JSON.stringify({aps:{alert:{title,body},sound:'default'},...data}));
     /* Settings app in front first: no FIDUNIO icon on screen that could be tapped by mistake (27 Nov: the old test
      * tapped FIDUNIO's Home-screen icon, which opens FIDUNIO without any notification). */
-    run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);await sleep(3000);
+    launchSettingsApp();await sleep(3000);
     run('xcrun',['simctl','push',UDID,APP,file]);
     /* The test's screen reader only sees the app in front, not iOS's own banners (27 Nov run: "the notification never
      * appeared on screen" while it was showing). So: with the Settings app in front (no FIDUNIO icon or link anywhere),
@@ -1137,7 +1143,7 @@ if(label==='fix'){
    * HELP, and the chat notification is tapped before FIDUNIO has seen the HELP. */
   await check('HELP-TAP-CHAT-FIRST','FIDUNIO asleep in the background; Bob sends HELP; Alice taps the CHAT notification first (FIDUNIO has not seen the HELP yet)','the big red "Simulator Bob needs HELP" screen opens, not the regular chat',async()=>{
     await toMessages();
-    if(android)adb('shell','input','keyevent','KEYCODE_HOME');else run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);
+    if(android)adb('shell','input','keyevent','KEYCODE_HOME');else launchSettingsApp();
     await sleep(15000);
     const ref=await addDoc(collection(bobDb,'helpAlerts'),{senderUid:bobUid,helperUids:[aliceUid],state:'open',test:false,acks:{},createdAt:serverTimestamp()});
     const mid=await admin(async db=>(await getDocs(collection(db,'conversations',dmId,'messages'))).docs.map(x=>x.id).pop()||'');
@@ -1161,7 +1167,7 @@ if(label==='fix'){
     const backDb=pid=>{try{run('kill',['-CONT',pid]);log('DATABASE ANSWERS AGAIN');}catch(e){log('database resume: '+e.message);}};
     const helpWhileAsleep=async()=>{
       await toMessages();
-      run('xcrun',['simctl','launch',UDID,'com.apple.Preferences']);await sleep(15000);
+      launchSettingsApp();await sleep(15000);
       return addDoc(collection(bobDb,'helpAlerts'),{senderUid:bobUid,helperUids:[aliceUid],state:'open',test:false,acks:{},createdAt:serverTimestamp()});
     };
     const screenName=r=>r==='helpAlert'?'the red HELP screen':r==='chat'?'the regular chat':(r||'?');
