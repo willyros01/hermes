@@ -3,7 +3,7 @@ name: FIDUNIO calls backend tests
 on:
   push:
     branches: [feat/calls-android]
-    paths: ['functions-call/**','firestore.rules','firestore-call.rules.test.mjs','.github/workflows/calls-backend-tests.yml']
+    paths: ['native/**','call-crypto.js','build/calls/**','build/android-native.sh','functions-call/**','firestore.rules','firestore-call.rules.test.mjs','.github/workflows/calls-backend-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,3 +32,66 @@ jobs:
           npm ci --no-audit --no-fund
           ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-call-rules "node firestore-call.rules.test.mjs"
           HELP_RULES=firestore.rules ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-help-rules "node firestore-help.rules.test.mjs"
+
+  crypto:
+    name: Call encryption — shared app and Android give the same bytes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cross-check
+        run: |
+          set -Eeuo pipefail
+          D="$RUNNER_TEMP/x"; mkdir -p "$D/classes"
+          curl -sSfL -o "$D/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          javac -d "$D/classes" -cp "$D/json.jar" $(find build/calls/stubs -name '*.java') \
+            native/fidunio-call/android/src/main/java/io/github/willyros01/fidunio/call/CallCrypto.java build/calls/CryptoInterop.java
+          CP="$D/classes:$D/json.jar"
+          java -cp "$CP" io.github.willyros01.fidunio.call.CryptoInterop keygen "$D"
+          node build/calls/interop.mjs offer "$D"
+          java -cp "$CP" io.github.willyros01.fidunio.call.CryptoInterop answer "$D"
+          node build/calls/interop.mjs check "$D"
+
+  android:
+    name: Android app compiles with the calls part
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIDUNIO_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIDUNIO_GOOGLE_SERVICES_JSON_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile (same steps as the APK build's compile check)
+        run: |
+          set -Eeuo pipefail
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-package-lock --no-audit --no-fund @capacitor/android@8.5.2
+          npm run ios:prepare
+          npx cap add android
+          npx cap sync android
+          bash build/android-native.sh
+          export FIDUNIO_ADM_API_KEY="$(printf '0%.0s' {1..48})"
+          bash build/fadm.sh
+          grep -q 'io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove"' android/app/src/main/AndroidManifest.xml
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:compileDebugJavaWithJavac :app:processDebugMainManifest
+          M=app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml
+          [ -f "$M" ] || M=$(find app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml | head -1)
+          grep -c "com.google.firebase.MESSAGING_EVENT" "$M"
+          grep -q "FidunioMessagingService" "$M"
+          if grep -q 'android:name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService"' "$M"; then echo "Old message door still present"; exit 1; fi
+          echo "PASS: Android compiles with calls; one Firebase message door (FIDUNIO's)"

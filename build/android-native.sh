@@ -56,4 +56,16 @@ GRADLE
 # Keep the same https://localhost origin and account storage; only retire
 # stale PWA Service Workers from previous Android installations.
 node build/retire-android-sw.mjs
-echo "PASS: Android Firebase registration, native Service Worker retirement, invitation link, security and version wiring."
+# FIDUNIO calls (26 Dec 2026): call messages and ordinary messages share ONE Firebase door —
+# FIDUNIO's own service (fidunio-call plugin) replaces the Firebase plugin's service, which it forwards to.
+node --input-type=commonjs - <<'JS'
+const fs=require('node:fs');
+const manifest='android/app/src/main/AndroidManifest.xml';
+let xml=fs.readFileSync(manifest,'utf8');
+if(!xml.includes('xmlns:tools='))xml=xml.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ');
+const rm='<service android:name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove"/>';
+if(!xml.includes(rm))xml=xml.replace('</application>',rm+'</application>');
+fs.writeFileSync(manifest,xml);
+if(!fs.readFileSync(manifest,'utf8').includes(rm))throw Error('Call message door not set');
+JS
+echo "PASS: Android calls message door, Firebase registration, native Service Worker retirement, invitation link, security and version wiring."
