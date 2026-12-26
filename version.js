@@ -1,1 +1,1 @@
-globalThis.FIDUNIO_RELEASE = Object.freeze({ version: "1.1.92" });
+globalThis.FIDUNIO_RELEASE = Object.freeze({ version: "1.1.93" });
