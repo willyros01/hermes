@@ -1,3 +1,9 @@
+## 1.1.92 (owner 25 Dec)
+
+- [x] Reply to a photo shows the photo in the quote.
+- [x] HELP contacts Save no longer waits for the chats ("Saving…" 40 s+).
+- [x] Opening FIDUNIO retries a passing connection problem by itself.
+
 ## 1.1.91 (owner 25 Dec)
 
 - [x] Reply while a picture is open: tapping the message box closes the large view and opens the keyboard; quick replies work.

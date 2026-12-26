@@ -1,3 +1,10 @@
+## FIDUNIO 1.1.92 — reply photo, faster HELP Save, startup retry — 2026-12-25
+
+- A reply to a photo shows the photo small in its quote; tap it to see it large (owner 25 Dec).
+- HELP contacts Save says "Saved." at once; the HELP group and contacts' chats are made right after.
+- Opening FIDUNIO retries a passing connection problem by itself (4 tries), plain words only.
+- Simulator tested: iPhone 40/40 and iPad on Xcode 27, Android 47/47.
+
 ## FIDUNIO 1.1.91 — reply while a picture is open — 2026-12-25
 
 - With a picture open in large view, tapping the message box closes it and brings up the keyboard; a quick reply is sent (owner 25 Dec).
