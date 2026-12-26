@@ -149,6 +149,9 @@ if(process.env.PROBE_DEVICE==='ipad'){
     return{ok:two,observed:two?'two-panel with chat open':'not two-panel',shots:[s]};
   });
   await check('IPAD-BAR-LIVE','With the chat open, HELP contacts arrive from the server (Bob chosen on another device); touch nothing','the red HELP bar appears in the left panel within 20 s, without touching anything',async()=>{
+    /* 26 Dec: FIDUNIO locks itself after 5 idle minutes (correct); the earlier checks took that long on the Xcode 27
+     * Mac, so it was locked here. Unlock with the PIN first, as a person would, then reopen Bob's chat. */
+    if(await present('#localUnlockPin')){for(let i=0;i<6;i++)await d.fill(`#localUnlockPin .pin-code-slot:nth-child(${i+1})`,fixture.alice.pin[i]);await sleep(2500);if(!(await present('#tabletNewBtn')))await d.press('#localPinUnlockBtn').catch(()=>{});await until(()=>present('#tabletNewBtn'),'Messages after unlock',60000).catch(()=>{});log('  (FIDUNIO had locked itself after 5 idle minutes; unlocked with the PIN)');}
     await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'helpSettings',aliceUid),{enabled:true,helperUids:[bobUid],protected:false,updatedAt:serverTimestamp()});});
     const ok=await barWithin(20000);const s=await shot('ipad-bar-live');
     return{ok,observed:`HELP bar ${ok?'shown':'MISSING'}; still in chat: ${await present('#messageBox')}; trace ${await trace()}`,shots:[s]};
