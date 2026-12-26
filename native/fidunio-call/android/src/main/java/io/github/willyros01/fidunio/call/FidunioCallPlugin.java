@@ -55,7 +55,8 @@ public class FidunioCallPlugin extends Plugin implements CallCenter.Listener {
         }
         try {
             JSONObject a = new JSONObject().put("projectId", projectId).put("apiKey", apiKey).put("uid", uid)
-                    .put("installationId", installationId).put("refreshToken", refreshToken);
+                    .put("installationId", installationId).put("refreshToken", refreshToken)
+                    .put("emulatorHost", call.getString("emulatorHost", ""));
             if (!center().configure(a)) { call.reject("Calls could not be set up on this device."); return; }
             JSObject r = new JSObject();
             r.put("callKey", JSObject.fromJSONObject(center().deviceCallKey()));
@@ -119,4 +120,5 @@ public class FidunioCallPlugin extends Plugin implements CallCenter.Listener {
 
     /** Simulator checks only: Answer / Decline as if tapped on the call screen. */
     @PluginMethod public void testAnswer(PluginCall call) { center().answer(); call.resolve(); }
+    @PluginMethod public void testDecline(PluginCall call) { center().decline(); call.resolve(); }
 }

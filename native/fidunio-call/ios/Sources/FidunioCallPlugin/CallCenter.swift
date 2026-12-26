@@ -356,6 +356,16 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
 
     func setSpeaker(_ on: Bool) { media?.setSpeaker(on) }
 
+    /// Simulator checks only: Answer / Decline exactly as if tapped on Apple's call screen (same actions, same path).
+    func testAnswer() {
+        guard let c = call, c.role == "callee" else { return }
+        controller.request(CXTransaction(action: CXAnswerCallAction(call: c.uuid))) { _ in }
+    }
+    func testDecline() {
+        guard let c = call else { return }
+        controller.request(CXTransaction(action: CXEndCallAction(call: c.uuid))) { _ in }
+    }
+
     func counters() async -> [String: Int] { await media?.counters() ?? [:] }
 
     func deviceCallKey() throws -> [String: String] { CallCrypto.publicJwk(try CallCrypto.deviceKey()) }

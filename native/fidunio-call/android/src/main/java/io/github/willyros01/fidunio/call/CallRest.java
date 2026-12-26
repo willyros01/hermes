@@ -25,6 +25,8 @@ final class CallRest {
     }
 
     final String projectId, apiKey, uid, installationId, refreshToken;
+    /** Simulator tests only: a "demo-" project talks to the local test database instead of Google's servers. */
+    private final String emu;
     private String idToken = "";
     private long idTokenUntil = 0;
 
@@ -34,7 +36,11 @@ final class CallRest {
         uid = auth.optString("uid");
         installationId = auth.optString("installationId");
         refreshToken = auth.optString("refreshToken");
+        String h = auth.optString("emulatorHost", "");
+        emu = projectId.startsWith("demo-") && h.matches("^[A-Za-z0-9.-]{1,64}$") ? h : null;
     }
+
+    private String firestoreRoot() { return emu != null ? "http://" + emu + ":8080/v1" : "https://firestore.googleapis.com/v1"; }
 
     private String docsName() { return "projects/" + projectId + "/databases/(default)/documents"; }
 
@@ -60,7 +66,7 @@ final class CallRest {
     /** A fresh sign-in pass (Firebase ID token) from the refresh token kept on this device. */
     synchronized String token() throws Exception {
         if (!idToken.isEmpty() && System.currentTimeMillis() < idTokenUntil) return idToken;
-        String[] r = http("POST", "https://securetoken.googleapis.com/v1/token?key=" + apiKey, "application/x-www-form-urlencoded",
+        String[] r = http("POST", (emu != null ? "http://" + emu + ":9099/securetoken.googleapis.com" : "https://securetoken.googleapis.com") + "/v1/token?key=" + apiKey, "application/x-www-form-urlencoded",
                 "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refreshToken, "UTF-8"), null);
         if (!"200".equals(r[0])) throw new HttpError(Integer.parseInt(r[0]), r[1]);
         JSONObject j = new JSONObject(r[1]);
@@ -72,7 +78,7 @@ final class CallRest {
 
     /** One document as plain values, or null if it does not exist. */
     JSONObject get(String path) throws Exception {
-        String[] r = http("GET", "https://firestore.googleapis.com/v1/" + docsName() + "/" + path, null, null, token());
+        String[] r = http("GET", firestoreRoot() + "/" + docsName() + "/" + path, null, null, token());
         if ("404".equals(r[0])) return null;
         if (!"200".equals(r[0])) throw new HttpError(Integer.parseInt(r[0]), r[1]);
         return plainFields(new JSONObject(r[1]).optJSONObject("fields"));
@@ -81,13 +87,13 @@ final class CallRest {
     /** All-or-nothing commit: every write succeeds, or none. */
     void commit(JSONArray writes) throws Exception {
         JSONObject body = new JSONObject().put("writes", writes);
-        String[] r = http("POST", "https://firestore.googleapis.com/v1/" + docsName() + ":commit", "application/json", body.toString(), token());
+        String[] r = http("POST", firestoreRoot() + "/" + docsName() + ":commit", "application/json", body.toString(), token());
         if (!"200".equals(r[0])) throw new HttpError(Integer.parseInt(r[0]), r[1]);
     }
 
     /** A FIDUNIO server task (Firebase callable function). */
     JSONObject callable(String name, JSONObject data) throws Exception {
-        String[] r = http("POST", "https://us-central1-" + projectId + ".cloudfunctions.net/" + name, "application/json",
+        String[] r = http("POST", (emu != null ? "http://" + emu + ":5001/" + projectId + "/us-central1/" + name : "https://us-central1-" + projectId + ".cloudfunctions.net/" + name), "application/json",
                 new JSONObject().put("data", data).toString(), token());
         if (!"200".equals(r[0])) throw new HttpError(Integer.parseInt(r[0]), r[1]);
         return new JSONObject(r[1]).optJSONObject("result");

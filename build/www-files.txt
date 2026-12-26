@@ -122,3 +122,7 @@ presence-owner.js
 people-marks.css
 link-preview-platform-adapter.js
 message-edit-policy.js
+call-platform-adapter.js
+call-owner.js
+call-ui.js
+call-crypto.js

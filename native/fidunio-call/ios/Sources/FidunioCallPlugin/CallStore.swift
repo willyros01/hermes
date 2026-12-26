@@ -45,6 +45,8 @@ enum CallStore {
         var uid: String
         var installationId: String
         var refreshToken: String
+        /// Simulator tests only: the local test database ("demo-" projects only; ignored otherwise).
+        var emulatorHost: String?
     }
 
     static func saveAuth(_ a: Auth) -> Bool {

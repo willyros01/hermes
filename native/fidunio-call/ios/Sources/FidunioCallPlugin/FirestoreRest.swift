@@ -18,9 +18,16 @@ final class FirestoreRest {
         session = URLSession(configuration: cfg)
     }
 
+    /// Simulator tests: a "demo-" project talks to the local test database instead of Google's servers.
+    private var emu: String? {
+        guard auth.projectId.hasPrefix("demo-"), let h = auth.emulatorHost, !h.isEmpty,
+              h.range(of: "^[A-Za-z0-9.-]{1,64}$", options: .regularExpression) != nil else { return nil }
+        return h
+    }
     var uid: String { auth.uid }
     var installationId: String { auth.installationId }
-    private var docsBase: String { "https://firestore.googleapis.com/v1/projects/\(auth.projectId)/databases/(default)/documents" }
+    private var firestoreRoot: String { emu.map { "http://\($0):8080/v1" } ?? "https://firestore.googleapis.com/v1" }
+    private var docsBase: String { "\(firestoreRoot)/projects/\(auth.projectId)/databases/(default)/documents" }
     private var docsName: String { "projects/\(auth.projectId)/databases/(default)/documents" }
 
     private func send(_ req: URLRequest) async throws -> (Int, Data) {
@@ -32,7 +39,7 @@ final class FirestoreRest {
     func token() async throws -> String {
         if !idToken.isEmpty && Date() < idTokenUntil { return idToken }
         guard !auth.refreshToken.isEmpty else { throw Failure.notSignedIn }
-        var req = URLRequest(url: URL(string: "https://securetoken.googleapis.com/v1/token?key=\(auth.apiKey)")!)
+        var req = URLRequest(url: URL(string: (emu.map { "http://\($0):9099/securetoken.googleapis.com" } ?? "https://securetoken.googleapis.com") + "/v1/token?key=\(auth.apiKey)")!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         let body = "grant_type=refresh_token&refresh_token=" + (auth.refreshToken.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
@@ -70,14 +77,14 @@ final class FirestoreRest {
 
     /// One all-or-nothing database commit (like the app's transactions): every write succeeds, or none.
     func commit(_ writes: [[String: Any]]) async throws {
-        let url = URL(string: "https://firestore.googleapis.com/v1/\(docsName):commit")!
+        let url = URL(string: "\(firestoreRoot)/\(docsName):commit")!
         let (code, data) = try await send(try await authed(url, method: "POST", json: ["writes": writes]))
         guard code == 200 else { throw Failure.http(code, String(data: data, encoding: .utf8) ?? "") }
     }
 
     /// Call a FIDUNIO server task (Firebase callable function).
     func callable(_ name: String, _ payload: [String: Any]) async throws -> [String: Any] {
-        let url = URL(string: "https://us-central1-\(auth.projectId).cloudfunctions.net/\(name)")!
+        let url = URL(string: emu.map { "http://\($0):5001/\(auth.projectId)/us-central1/\(name)" } ?? "https://us-central1-\(auth.projectId).cloudfunctions.net/\(name)")!
         let (code, data) = try await send(try await authed(url, method: "POST", json: ["data": payload]))
         guard code == 200, let j = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let r = j["result"] as? [String: Any] else { throw Failure.http(code, String(data: data, encoding: .utf8) ?? "") }
