@@ -1,3 +1,8 @@
+## FIDUNIO 1.1.93 — who has seen a group message — 2026-12-26
+
+- In a group, press and hold your own message: the menu shows Seen by / Received, not seen yet / Not received yet, by name (owner 26 Dec).
+- Simulator tested: iPhone and iPad on Xcode 27, Android 48/48.
+
 ## FIDUNIO 1.1.92 — reply photo, faster HELP Save, startup retry — 2026-12-25
 
 - A reply to a photo shows the photo small in its quote; tap it to see it large (owner 25 Dec).
