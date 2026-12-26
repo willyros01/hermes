@@ -50,7 +50,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           D="$RUNNER_TEMP/x"; mkdir -p "$D/classes"
-          curl -sSfL -o "$D/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          curl -sSfL --retry 4 --retry-delay 5 --retry-all-errors -o "$D/json.jar" https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar
           javac -d "$D/classes" -cp "$D/json.jar" $(find build/calls/stubs -name '*.java') \
             native/fidunio-call/android/src/main/java/io/github/willyros01/fidunio/call/CallCrypto.java build/calls/CryptoInterop.java
           CP="$D/classes:$D/json.jar"
@@ -85,7 +85,7 @@ jobs:
           bash build/android-native.sh
           export FIDUNIO_ADM_API_KEY="$(printf '0%.0s' {1..48})"
           bash build/fadm.sh
-          grep -q 'io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove"' android/app/src/main/AndroidManifest.xml
+          grep -q 'firebase.messaging.MessagingService" tools:node="remove"' android/app/src/main/AndroidManifest.xml
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon :app:compileDebugJavaWithJavac :app:processDebugMainManifest

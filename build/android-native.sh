@@ -62,8 +62,8 @@ node --input-type=commonjs - <<'JS'
 const fs=require('node:fs');
 const manifest='android/app/src/main/AndroidManifest.xml';
 let xml=fs.readFileSync(manifest,'utf8');
-if(!xml.includes('xmlns:tools='))xml=xml.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ');
-const rm='<service android:name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove"/>';
+// The "tools" name space is declared on this element itself: the Fire step later adds its own on <manifest>.
+const rm='<service xmlns:tools="http://schemas.android.com/tools" android:name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove"/>';
 if(!xml.includes(rm))xml=xml.replace('</application>',rm+'</application>');
 fs.writeFileSync(manifest,xml);
 if(!fs.readFileSync(manifest,'utf8').includes(rm))throw Error('Call message door not set');
