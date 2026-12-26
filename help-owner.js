@@ -145,6 +145,7 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
   async function sendToChat(helperUids,text){
     if(helperUids.length>=2){
       /* 24 Dec (Jax, 21 Dec): plain words on the screen, never the database's own wording; details go to the trace. */
+      if(st.groupReady)await st.groupReady;
       const gid=await chat.ensureGroup(helperUids,nameOf(st.uid)).catch(e=>{trace("HELP group not ready "+(e?.code||e?.message||e));return null;});
       if(gid){await chat.sendGroup(gid,text);return;}
     }
@@ -195,14 +196,22 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
     await s.setDoc(s.doc(db(),"helpSettings",st.uid),{enabled:clean.length>0,helperUids:clean,protected:false,updatedAt:s.serverTimestamp()});
     st.settings={enabled:clean.length>0,helperUids:clean.slice()};st.settingsLoaded=true;   /* the server has it */
     trace("saved contacts="+clean.length);
-    if(clean.length>=2)await chat.ensureGroup(clean,nameOf(st.uid)).catch(e=>{console.warn("HELP chat group",e);trace("HELP group not made at save "+(e?.code||e?.message||e));});
-    /* 24 Dec (Jax, 21 Dec): the first of four new contacts never got its chat and nobody was told. Each new contact's
-     * chat counts only once it is really made: 3 tries a few seconds apart, then FIDUNIO keeps trying in the background
-     * and Settings says so in plain words. */
-    const unreached=[];
-    for(const uid of added){if(!(await contactCard(uid,3)))unreached.push(uid);}
-    if(unreached.length)void keepTryingContacts(unreached,generation);
-    return unreached;
+    /* 1.1.92 (iPad test, 25 Dec): Save waited for the HELP group and every new contact's chat, and with a slow
+     * database it still said "Saving…" after 40 s. The contacts ARE saved once the line above is written, so Save
+     * says "Saved." at once; the group and the contacts' chats are made right after, and Settings says plainly if
+     * someone is not reached yet. HELP waits for that group step, so it can never make a second group. */
+    const gen=generation;
+    st.groupReady=clean.length>=2?chat.ensureGroup(clean,nameOf(st.uid)).catch(e=>{console.warn("HELP chat group",e);trace("HELP group not made at save "+(e?.code||e?.message||e));}):null;
+    const contacts=(async()=>{
+      if(st.groupReady)await st.groupReady;
+      /* 24 Dec (Jax, 21 Dec): each new contact's chat counts only once it is really made: 3 tries a few seconds apart,
+       * then FIDUNIO keeps trying in the background. */
+      const unreached=[];
+      for(const uid of added){if(gen!==generation)return[];if(!(await contactCard(uid,3)))unreached.push(uid);}
+      if(unreached.length)void keepTryingContacts(unreached,gen);
+      return unreached;
+    })();
+    return{contacts};
   }
   async function contactCard(uid,tries){
     for(let i=0;i<tries;i++){
@@ -553,10 +562,16 @@ export function createHelpOwner({app,render,navigate,chat,shellTop,isUnlocked=()
     host.querySelector("#helpSave")?.addEventListener("click",async e=>{
       const btn=e.currentTarget;btn.disabled=true;msg.textContent="Saving…";
       try{
-        const unreached=await saveHelpers([...host.querySelectorAll(".help-helper:checked")].map(x=>x.value));
+        const {contacts}=await saveHelpers([...host.querySelectorAll(".help-helper:checked")].map(x=>x.value));
         st.choosing=false;
-        st.settingsMsg=unreached?.length?`Saved. ${joinNames(unreached.map(nameOf))} not reached yet. FIDUNIO keeps trying.`:"Saved.";
-        setTimeout(()=>{st.settingsMsg="";},unreached?.length?15000:6000);
+        st.settingsMsg="Saved.";
+        setTimeout(()=>{if(st.settingsMsg==="Saved.")st.settingsMsg="";},6000);
+        void contacts.then(unreached=>{
+          if(!unreached?.length)return;
+          st.settingsMsg=`Saved. ${joinNames(unreached.map(nameOf))} not reached yet. FIDUNIO keeps trying.`;
+          setTimeout(()=>{st.settingsMsg="";},15000);
+          const h2=document.querySelector("#helpSettingsHost");if(h2)void mountSettingsCard(h2);
+        }).catch(()=>{});
         const h=document.querySelector("#helpSettingsHost");if(h)void mountSettingsCard(h);
       }catch(err){btn.disabled=false;trace("HELP contacts not saved "+(err?.code||err?.message||err));msg.textContent="Not saved. Check the connection and tap Save again. Your HELP contacts are unchanged.";}
     });
