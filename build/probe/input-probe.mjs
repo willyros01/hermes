@@ -859,6 +859,28 @@ if(label==='fix'){
     return{ok:thumb&&large,observed:`small photo in the reply quote: ${thumb}; tapping it opened the photo large: ${large}`,shots:[s1]};
   });
 
+  /* 1.1.93 (owner 26 Dec): "In group chat, who has seen the message?" Carol has seen Alice's last group message,
+   * Owner's phone has received it: press and hold that message; the menu must say so, by name. */
+  await check('SEEN-BY','In the group: Carol has seen your last message, Owner has received it; press and hold that message','the menu says "Seen by: Simulator Carol" and "Received, not seen yet: Simulator Owner"',async()=>{
+    const g=await admin(async db=>(await getDocs(collection(db,'groups'))).docs.map(x=>({id:x.id,...x.data()})).find(x=>x.ownerUid===aliceUid&&String(x.name||'').startsWith('HELP'))).catch(()=>null);
+    if(!g)return{ok:false,observed:'no group to use',shots:[]};
+    const carol=fixture.peers.find(p=>p.label==='Carol')?.uid,owner=fixture.peers.find(p=>p.label==='Owner')?.uid;
+    const last=await admin(async db=>(await getDocs(collection(db,'groups',g.id,'messages'))).docs.map(x=>({id:x.id,...x.data()})).filter(m=>m.senderUid===aliceUid).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))[0]);
+    if(!last)return{ok:false,observed:'no message of yours in the group',shots:[]};
+    await admin(async db=>{await setDoc(doc(db,'groups',g.id,'messages',last.id,'receipts',carol),{state:'read',updatedAt:serverTimestamp()});await setDoc(doc(db,'groups',g.id,'messages',last.id,'receipts',owner),{state:'delivered',updatedAt:serverTimestamp()});});
+    await toMessages();
+    await js('(()=>{const rows=[...document.querySelectorAll(".conversation-open,.group-list-row")];const r=rows.find(x=>/HELP/.test(x.textContent));r&&r.click();return !!r})()');
+    await until(()=>present('#messageBox'),'group chat open',20000);
+    await hideKeyboard().catch(()=>{});await sleep(4000);
+    await js(`(()=>{const rows=[...document.querySelectorAll("#chatArea .pending-message-action")];const r=rows.reverse().find(x=>x.closest(".msg-row")?.classList.contains("mine")||/Sent|Read|Delivered/.test(x.innerText));const m=r&&(r.querySelector(".msg-meta")||r);m&&m.classList.add("probe-seen");return !!m})()`);
+    for(let i=0;i<2&&!(await present('.msg-seen-by'));i++){const p=await screenPoint('.probe-seen');if(!p)throw new Error('your message not on screen');await longPressAt(p);await sleep(1500);if(await present('.attachment-media-viewer')){await d.press('#modalCancel').catch(()=>{});await sleep(800);}}
+    const text=await js('document.querySelector(".msg-seen-by")?.innerText||""');
+    const s1=await shot('seen-by');
+    await d.press('#modalCancel').catch(()=>{});await sleep(600);await toMessages();
+    const ok=/Seen by:\s*Simulator Carol/.test(text)&&/Received, not seen yet:\s*Simulator Owner/.test(text);
+    return{ok,observed:`menu shows: "${text.replace(/\s+/g,' ').slice(0,160)||'nothing about who has seen it'}"`,shots:[s1]};
+  });
+
   /* ---- KISS HELP (1.1.83): Choose → tick → Save; red HELP bar; hold 2 s; red "HELP is sent";
    * Write a message → the HELP chat; helper answers → green "<name> is coming"; I'm OK now. ---- */
   await check('HELP-SETTINGS','Settings → HELP: the contacts list is closed; tap "Choose HELP contacts", tick Simulator Bob, Save','list closed at first; "Saved."; the server has Bob as the only HELP contact',async()=>{
