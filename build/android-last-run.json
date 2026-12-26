@@ -1,10 +1,10 @@
 {
   "workflow": "FIDUNIO Android signed APK",
   "branch": "Android",
-  "run_id": 51859269765,
+  "run_id": 51887312562,
   "run_attempt": "1",
-  "run_url": "https://github.com/willyros01/hermes/actions/runs/51859269765",
-  "source_sha": "23e592afdffe1f42a20fec362a7ae4f54c474d7b",
+  "run_url": "https://github.com/willyros01/hermes/actions/runs/51887312562",
+  "source_sha": "84537b711e99fd126f58870b30740e32eb95ab09",
   "outcome": "success",
   "artifact_name": "fidunio-android-signed-apk",
   "publication": {
@@ -12,7 +12,7 @@
     "state": "queued-for-cuberoot-publisher",
     "mechanism": "Cuberoot polls verified successful signed artifacts"
   },
-  "reported_at": "2026-12-25T22:48:40.454Z",
+  "reported_at": "2026-12-26T03:04:54.327Z",
   "jobs": [
     {
       "name": "Verify shared application and native Android adapters",
@@ -31,9 +31,9 @@
     },
     {
       "name": "Verify Cuberoot automatic publisher",
-      "conclusion": null,
+      "conclusion": "success",
       "failed_steps": []
     }
   ],
-  "artifact_id": 17877222593
+  "artifact_id": 17888191925
 }
