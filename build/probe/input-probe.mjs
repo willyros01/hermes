@@ -846,7 +846,10 @@ if(label==='fix'){
     /* Press and hold the photo's message on its time/status line, not on the photo itself (a tap on the photo opens
      * it large). */
     await js('(()=>{const b=[...document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)")].pop();const row=b.closest(".pending-message-action")||b.closest(".msg-row");const m=row&&(row.querySelector(".msg-meta")||row.querySelector(".meta"));(m||row||b).classList.add("probe-hold");return true})()');
-    for(let i=0;i<2&&!(await present('#modalReply'));i++){const p=await screenPoint('.probe-hold');if(!p)throw new Error('photo not on screen');await longPressAt(p);await sleep(1200);if(await present('.attachment-media-viewer')){await d.press('#modalCancel').catch(()=>{});await sleep(800);}}
+    /* 26 Dec: the chat can redraw between marking and measuring (the mark is lost): mark again right before each try,
+     * up to 3 tries. */
+    const markHold=()=>js('(()=>{const b=[...document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)")].pop();if(!b)return false;b.scrollIntoView({block:"center"});const row=b.closest(".pending-message-action")||b.closest(".msg-row");const m=row&&(row.querySelector(".msg-meta")||row.querySelector(".meta"));(m||row||b).classList.add("probe-hold");return true})()');
+    for(let i=0;i<3&&!(await present('#modalReply'));i++){await markHold();await sleep(500);const p=await screenPoint('.probe-hold');if(!p){await sleep(1500);continue;}await longPressAt(p);await sleep(1200);if(await present('.attachment-media-viewer')){await d.press('#modalCancel').catch(()=>{});await sleep(800);}}
     if(!(await present('#modalReply'))){const s=await shot('reply-missing');await d.press('#modalCancel').catch(()=>{});return{ok:false,observed:'no Reply button after pressing and holding the photo',shots:[s]};}
     await d.press('#modalReply');await sleep(800);
     await d.fill('#messageBox','Nice 505');await d.press('#sendBtn');
