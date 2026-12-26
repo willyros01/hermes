@@ -37,6 +37,7 @@ jobs:
           npx cap sync ios
           node build/apply-ios-native-services.mjs
           node build/apply-ios-help.mjs
+          node build/apply-ios-call.mjs
           test -f ios/App/App.xcodeproj/project.pbxproj
           test -f ios/App/App/public/index.html
           test -f ios/App/App/public/app.js

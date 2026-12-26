@@ -32,6 +32,7 @@ node build/apply-ios-icon.mjs
 PLIST=ios/App/App/Info.plist
 /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string FIDUNIO uses the camera when you choose to capture a photo or video for a message.' "$PLIST"
 /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string FIDUNIO uses the microphone when you choose to record an audio or video message.' "$PLIST"
+node build/apply-ios-call.mjs
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 echo "STEP: archive signed FIDUNIO iOS app"
 xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
