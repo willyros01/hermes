@@ -48,3 +48,20 @@ READ THIS FIRST before any calls work. Follow it; record status at the bottom.
 - 26 Dec 17:45 — plan written; Step 1 started.
 - 26 Dec 17:50 — server task codebase functions-call + database rules written on branch feat/calls-android; backend tests all pass on GitHub (run 52020522962): server logic, Apple wake-up format, 42 rules checks, HELP rules unchanged. Not deployed (owner's script later).
 - NEXT: native iPhone/iPad plugin FidunioCall (CallKit + PushKit + WebRTC), then Android plugin, then shared call-owner.js + screens, then simulator checks.
+
+## Owner decision 26 Dec 18:00 — "A": per-device call key (answer from the lock screen)
+Why: the FIDUNIO PIN is part of the account key, so a locked app cannot decrypt call setup. Messages stay behind the PIN.
+Design (no change to the account vault or message format):
+- Each device makes its own P-256 call key on first unlock after the update; secret half in iOS Keychain / Android Keystore-wrapped storage, never leaves the device. Public half in users/{uid}/callDevices/{installationId}.callPub.
+- Endorsement (so the server cannot swap in a fake key): while unlocked, the owner's app writes, for each chat partner P,
+  endorse[P] = HMAC-SHA256(HKDF(ECDH(ownerAccountPriv, P_accountPub), "fidunio-call-endorse-v1"), uid|installationId|callPub).
+  Only the owner and P can compute it. Recomputed on every unlock (new chats get theirs then). A device with no endorsement for the caller does not ring for that caller.
+- Offer (caller is always unlocked, JS): for each callee device D with a valid endorsement:
+  AES-GCM key = HKDF(ECDH(callerAccountPriv, D.callPub), "fidunio-call-offer-v1"|callId|D). Complete SDP (all candidates gathered; no trickle).
+  The callee device decrypts natively with ECDH(D.callPriv, callerAccountPub) -> this also proves it came from the caller.
+- Answer (callee device, native, works locked): AES-GCM with HKDF(ECDH(D.callPriv, callerAccountPub), "fidunio-call-answer-v1"|callId|D).
+  Caller JS decrypts with ECDH(callerAccountPriv, D.callPub) after checking D's endorsement for the caller.
+- First device to answer takes the call (Firestore rule: ringing->active once); others stop: "Answered on another device".
+- Native signalling on the callee works with the app closed/locked: Firestore REST with a Firebase ID token from the refresh token kept in Keychain/Keystore (saved at unlock, deleted at sign-out).
+- Sign-out: device deletes its call key, refresh token and callDevices doc.
+- Timeline moved: Step 1 ~ Jan 4.
