@@ -5,12 +5,14 @@
   "Simulator Erin",
   "Simulator Owner"
  ],
- "saved": "Saved.",
+ "saved": "Saving…",
  "screen": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nYou: HELP\n\nSend\nI'm OK now",
  "page": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nYou: HELP\n\nSend\nI'm OK now",
  "popups": [],
- "warnings": [],
- "trace": "[\"00:22:02 reach saved false\",\"00:22:02 HELP contact of 1\",\"00:22:04 settings card contacts=1\",\"00:22:05 settings card contacts=1\",\"00:22:16 settings snapshot exists=true cache=false pending=true contacts=4\",\"00:22:16 settings applied (this phone's save) contacts=4\",\"00:22:16 saved contacts=4\",\"00:22:16 settings snapshot exists=true cache=false pending=false contacts=4\",\"00:22:18 contact chat ready os3Btk\",\"00:22:19 contact chat ready KNLrA1\",\"00:22:20 contact chat ready PMCsFY\",\"00:22:21 contact chat ready LViT8b\",\"00:22:21 settings card contacts=4 (Saved.)\",\"00:22:37 HELP message: location follows later\"]",
+ "warnings": [
+  "00:58:16 warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued."
+ ],
+ "trace": "[\"00:57:40 HELP contact of 1\",\"00:57:43 settings card contacts=1\",\"00:57:43 settings card contacts=1\",\"00:57:44 settings card contacts=1\",\"00:57:55 settings snapshot exists=true cache=false pending=true contacts=4\",\"00:57:55 settings applied (this phone's save) contacts=4\",\"00:57:55 saved contacts=4\",\"00:57:55 settings snapshot exists=true cache=false pending=false contacts=4\",\"00:58:18 contact chat ready K3iMYm\",\"00:58:28 contact chat ready 19NHxR\",\"00:58:29 contact chat ready d844TH\",\"00:58:40 contact chat ready cQrfSN\",\"00:58:40 settings card contacts=4 (Saved.)\",\"00:58:55 HELP message: location follows later\"]",
  "server": {
   "alerts": 1,
   "groups": 1,
