@@ -46,3 +46,5 @@ READ THIS FIRST before any calls work. Follow it; record status at the bottom.
 
 ## Status log
 - 26 Dec 17:45 — plan written; Step 1 started.
+- 26 Dec 17:50 — server task codebase functions-call + database rules written on branch feat/calls-android; backend tests all pass on GitHub (run 52020522962): server logic, Apple wake-up format, 42 rules checks, HELP rules unchanged. Not deployed (owner's script later).
+- NEXT: native iPhone/iPad plugin FidunioCall (CallKit + PushKit + WebRTC), then Android plugin, then shared call-owner.js + screens, then simulator checks.
