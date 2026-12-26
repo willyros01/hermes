@@ -847,7 +847,9 @@ if(label==='fix'){
     const thumb=await present('#chatArea .reply-thumb img');
     const s1=await shot('reply-picture');
     let large=false;
-    if(thumb){const tp=await screenPoint('.reply-thumb');if(tp){await tapAt(tp);await sleep(2000);large=await present('.attachment-media-viewer');const s2=await shot('reply-picture-large');if(large)await d.press('#modalCancel').catch(()=>{});}}
+    /* iPhone: after sending, the keyboard is up and the message box sits over the reply (fix B); put it away first,
+     * as a person would, then tap the small photo (up to 2 tries). */
+    if(thumb){for(let i=0;i<2&&!large;i++){await hideKeyboard().catch(()=>{});await sleep(1500);const tp=await screenPoint('.reply-thumb');if(tp){await tapAt(tp);await sleep(2000);large=await present('.attachment-media-viewer');}}{const s2=await shot('reply-picture-large');if(large)await d.press('#modalCancel').catch(()=>{});}}
     await toMessages();
     return{ok:thumb&&large,observed:`small photo in the reply quote: ${thumb}; tapping it opened the photo large: ${large}`,shots:[s1]};
   });
