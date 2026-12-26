@@ -3245,11 +3245,21 @@ function renderModal(){
     const myReaction=firebaseUser?.uid&&pickerReactions?.[firebaseUser.uid]||"";
     const copyText=messageCopyText({...message,text:visibleEditText(displayedMessageText(conversation,message))});
     const canEdit=messageEditable(conversation,message);
+    /* 1.1.93 (owner 26 Dec): in a group, your own message's menu says who has seen it, who has it, and who not yet. */
+    const seenLines=(()=>{
+      const rs=message?.mine&&conversation?.cloudGroup?message.receiptStates:null;
+      if(!rs||!Object.keys(rs).length)return"";
+      const nameOf=uid=>groupSenderDisplayName({senderUid:uid},conversation);
+      const by=k=>Object.entries(rs).filter(([,v])=>v===k).map(([u])=>esc(nameOf(u)));
+      const seen=by("read"),got=by("delivered"),notYet=by("sent");
+      return`<div class="small-note msg-seen-by" style="margin:0 0 12px;line-height:1.5">${seen.length?`<div><strong>Seen by:</strong> ${seen.join(", ")}</div>`:""}${got.length?`<div><strong>Received, not seen yet:</strong> ${got.join(", ")}</div>`:""}${notYet.length?`<div><strong>Not received yet:</strong> ${notYet.join(", ")}</div>`:""}</div>`;
+    })();
     const reactionButtons=canReact?MESSAGE_REACTION_CHOICES.map(reaction=>`<button class="message-reaction-btn ${myReaction===reaction?"selected":""}" type="button" data-reaction="${reaction}" aria-label="React ${reaction}" aria-pressed="${myReaction===reaction?"true":"false"}">${reaction}</button>`).join(""):"";
     host.innerHTML=`
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pendingMessageTitle">
         <h2 id="pendingMessageTitle">Message actions</h2>
         <p>${isPending?"This message has not completed sending. Delete it and permanently stop future retries?":canReply?"Reply, react, or manage this message below.":"Choose a reaction, or manage this message below."}</p>
+        ${seenLines}
         ${canReply||copyText||canEdit?`<div class="modal-actions" style="margin-bottom:12px">${canReply?'<button class="modal-confirm" id="modalReply">Reply</button>':""}${canEdit?'<button class="modal-confirm" id="modalEdit">Edit</button>':""}${copyText?'<button class="modal-confirm" id="modalCopy">Copy</button><button class="modal-confirm" id="modalSelectText">Select Text</button>':""}</div>`:""}
         ${canReact?`<section class="message-reaction-section" aria-label="React to message"><div class="message-reaction-title">React</div><div class="message-reaction-picker">${reactionButtons}</div><div class="small-note">Tap your selected reaction again to remove it.</div></section>`:""}
         <div class="modal-actions ${isPending?"":"message-delete-actions"} ${isPending?"":"message-delete-section"}">
