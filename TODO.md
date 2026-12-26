@@ -1,3 +1,7 @@
+## 1.1.93 (owner 26 Dec)
+
+- [x] Group chats: who has seen your message (press and hold it).
+
 ## 1.1.92 (owner 25 Dec)
 
 - [x] Reply to a photo shows the photo in the quote.
