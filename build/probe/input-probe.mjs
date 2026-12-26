@@ -155,6 +155,11 @@ if(process.env.PROBE_DEVICE==='ipad'){
   });
   const restartAndUnlock=async()=>{
     d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);
+    /* 25 Dec (Xcode 27 iPad): after the first restart the test sometimes could not reach FIDUNIO's page at all
+     * (nothing filled in, route undefined). Wait until the page answers (up to 45 s); if it never does, start FIDUNIO
+     * once more. */
+    const answers=async ms=>{const end=Date.now()+ms;while(Date.now()<end){try{if(await js('document.readyState')==='complete')return true;}catch{}await sleep(2000);}return false;};
+    if(!(await answers(45000))){log('  (FIDUNIO page did not answer after the restart; starting it once more)');d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);await answers(45000);}
     await until(async()=>await present('#sessionPinHost')||await present('#localUnlockPin')||await present('#tabletNewBtn'),'unlock screen',90000).catch(()=>{});
     if(await present('#sessionPassword'))await d.fill('#sessionPassword',fixture.alice.password);
     const host=(await present('#sessionPinHost'))?'#sessionPinHost':(await present('#localUnlockPin'))?'#localUnlockPin':'';
