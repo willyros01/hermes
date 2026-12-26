@@ -41,15 +41,17 @@ export function createCallOwner(d){
       if(!a.callsAvailable())return{ok:false,reason:"web"};
       const uid=d.getUid(),priv=d.getAccountPrivateKey(),installationId=d.getInstallationId();
       if(!uid||!priv||!installationId)return{ok:false,reason:"locked"};
-      const {projectId,apiKey}=d.getProject();
+      const {projectId,apiKey,emulatorHost=""}=d.getProject();
       const refreshToken=await d.getRefreshToken();
-      const conf=await a.configureCalls({projectId,apiKey,uid,installationId,refreshToken});
+      const conf=await a.configureCalls({projectId,apiKey,uid,installationId,refreshToken,emulatorHost});
       const callPub=conf?.callKey;
       if(!validJwk(callPub))throw new Error("This device has no call key.");
       const platform=a.callPlatform()==="ios"?"ios-native":"android-native";
       let pushToken="";
       if(platform==="ios-native"){voipToken=conf.voipToken||voipToken||(await a.callStatus())?.voipToken||"";pushToken=voipToken;}
       else pushToken=await d.getAndroidPushToken();
+      /* Simulator tests (local "demo-" database only): simulators get no Apple/Google call wake-up address. */
+      if(!pushToken&&emulatorHost&&String(projectId).startsWith("demo-"))pushToken=platform==="ios-native"?"0".repeat(64):"simulator-test-token-".padEnd(40,"0");
       if(!pushToken)return{ok:false,reason:"no-push-token"};
       const endorsements={};
       for(const p of peers){

@@ -19,7 +19,9 @@ public class FidunioCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setMuted", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setSpeaker", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "counters", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "testIncoming", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "testIncoming", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "testAnswer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "testDecline", returnType: CAPPluginReturnPromise)
     ]
 
     private var center: FidunioCallCenter { FidunioCallCenter.shared }
@@ -42,7 +44,7 @@ public class FidunioCallPlugin: CAPPlugin, CAPBridgedPlugin {
               let refreshToken = call.getString("refreshToken"), !refreshToken.isEmpty else {
             call.reject("Missing sign-in details for calls."); return
         }
-        let ok = center.configure(CallStore.Auth(projectId: projectId, apiKey: apiKey, uid: uid, installationId: installationId, refreshToken: refreshToken))
+        let ok = center.configure(CallStore.Auth(projectId: projectId, apiKey: apiKey, uid: uid, installationId: installationId, refreshToken: refreshToken, emulatorHost: call.getString("emulatorHost")))
         guard ok else { call.reject("Calls could not be set up on this device."); return }
         do { call.resolve(["callKey": try center.deviceCallKey(), "voipToken": center.voipToken]) }
         catch { call.reject("Calls could not be set up on this device.") }
@@ -92,4 +94,7 @@ public class FidunioCallPlugin: CAPPlugin, CAPBridgedPlugin {
         center.incoming(callId: call.getString("callId") ?? "", callerName: call.getString("callerName") ?? "FIDUNIO",
                         conversationId: call.getString("conversationId") ?? "") { call.resolve(["ok": true]) }
     }
+
+    @objc func testAnswer(_ call: CAPPluginCall) { center.testAnswer(); call.resolve(["ok": true]) }
+    @objc func testDecline(_ call: CAPPluginCall) { center.testDecline(); call.resolve(["ok": true]) }
 }
