@@ -43,8 +43,11 @@ assert.match(app,/retry:\(\)=>flushQueuedAfterAuthoritativeReconcile/);
 console.log("HELP app gate passed");
 /* 24 Dec (Jax, 21 Dec): a new contact's chat is retried and never silently dropped; no database wording on screen. */
 assert.match(owner,/async function contactCard\(uid,tries\)/,"new contact chats are retried");
-assert.match(owner,/for\(const uid of added\)\{if\(!\(await contactCard\(uid,3\)\)\)unreached\.push\(uid\);\}/,"3 tries per new contact at Save");
-assert.match(owner,/keepTryingContacts\(unreached,generation\)/,"unreached contacts keep being tried in the background");
+assert.match(owner,/for\(const uid of added\)\{if\(gen!==generation\)return\[\];if\(!\(await contactCard\(uid,3\)\)\)unreached\.push\(uid\);\}/,"3 tries per new contact after Save");
+assert.match(owner,/keepTryingContacts\(unreached,gen\)/,"unreached contacts keep being tried in the background");
+/* 1.1.92: Save says Saved. as soon as the contacts are written; HELP waits for the group step (never two groups). */
+assert.match(owner,/st\.settingsMsg="Saved\.";/);
+assert.match(owner,/if\(st\.groupReady\)await st\.groupReady;\n\s*const gid=await chat\.ensureGroup/);
 assert.match(owner,/not reached yet\. FIDUNIO keeps trying\./,"Settings says plainly who was not reached");
 assert.ok(!/"Not saved: "\+\(err/.test(owner),"Settings never shows the database's own error text");
 assert.ok(!/st\.lastError=e\?\.message/.test(owner),"the HELP screen never shows the database's own error text");
