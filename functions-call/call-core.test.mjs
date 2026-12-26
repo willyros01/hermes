@@ -19,6 +19,7 @@ function fakeRepo(over={}){
     markNotified:async(id,f)=>{log.notified.push({id,...f});},
     removeCallDevice:async(uid,i)=>{log.removed.push(i);},
     getCall:async()=>good(),
+    isActiveUser:async uid=>uid!=="gone",
     ...over
   };
   return{repo,log};
@@ -76,7 +77,9 @@ assert.equal(callIsLive(good(),NOW+CALL_STALE_MS+1),false,"a ringing call older 
 /* relay pass only for someone on the live call */
 {const {repo}=fakeRepo();const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
  assert.equal(await core.mayGetRelay({uid:"bob",callId:"k1"}),true);
- assert.equal(await core.mayGetRelay({uid:"eve",callId:"k1"}),false);}
+ assert.equal(await core.mayGetRelay({uid:"eve",callId:"k1"}),false);
+ assert.equal(await core.mayGetRelay({uid:"alice",callId:""}),true,"an active member starting a call");
+ assert.equal(await core.mayGetRelay({uid:"gone",callId:""}),false,"a suspended member gets no pass");}
 
 /* Apple sign-in token is a valid ES256 signature */
 {const {privateKey,publicKey}=crypto.generateKeyPairSync("ec",{namedCurve:"prime256v1"});

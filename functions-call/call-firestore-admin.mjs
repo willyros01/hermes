@@ -4,6 +4,7 @@ export function createCallFirestoreRepo({db,FieldValue}){
     async getCall(id){const s=await db.doc(`calls/${id}`).get();return s.exists?s.data():null;},
     async getConversation(id){const s=await db.doc(`conversations/${id}`).get();return s.exists?s.data():null;},
     async isBlocked(uid,otherUid){const s=await db.doc(`users/${uid}/blocks/${otherUid}`).get();return s.exists;},
+    async isActiveUser(uid){const s=await db.doc(`users/${uid}`).get();if(!s.exists)return false;const u=s.data()||{};return u.active!==false&&!["suspended","deactivated","expired"].includes(String(u.status||"active"));},
     async getDisplayName(uid){const s=await db.doc(`users/${uid}`).get();return s.exists?String(s.data()?.displayName||""):"";},
     async listCallDevices(uid){
       const snap=await db.collection(`users/${uid}/callDevices`).where("enabled","==",true).get();

@@ -1,7 +1,7 @@
 /* Calls rules against the local Firestore emulator (demo project only). */
 import fs from "node:fs";
 import {initializeTestEnvironment} from "@firebase/rules-unit-testing";
-import {doc,setDoc,updateDoc,getDoc,deleteDoc,serverTimestamp,collection,query,where,getDocs,addDoc} from "firebase/firestore";
+import {doc,setDoc,updateDoc,getDoc,deleteDoc,serverTimestamp,collection,query,where,getDocs,addDoc,writeBatch} from "firebase/firestore";
 const rules=fs.readFileSync("firestore.rules","utf8");
 const env=await initializeTestEnvironment({projectId:"demo-fidunio-call-rules",firestore:{rules,host:"127.0.0.1",port:8080}});
 await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();
@@ -19,6 +19,7 @@ async function t(label,p,expectOk){try{await p;if(!expectOk){failures++;console.
 const call=(o={})=>({kind:"direct",conversationId:"c1",callerUid:"alice",memberUids:["alice","bob"],state:"ringing",parts:{alice:"joined",bob:"ringing"},createdAt:serverTimestamp(),...o});
 
 await t("Alice calls Bob in their chat",setDoc(doc(alice,"calls/k1"),call()),true);
+await t("call and its encrypted offers saved together",(async()=>{const b=writeBatch(alice);b.set(doc(alice,"calls/kb"),call());b.set(doc(alice,"calls/kb/sig/offer-d1"),{fromUid:"alice",toUid:"bob",kind:"offer",env:{v:1,iv:"x",ct:"y",device:"d1"},createdAt:serverTimestamp()});await b.commit();})(),true);
 await t("Alice calls in someone else's name",setDoc(doc(alice,"calls/k2"),call({callerUid:"bob",parts:{alice:"ringing",bob:"joined"}})),false);
 await t("Alice calls Bob through a chat he is not in",setDoc(doc(alice,"calls/k3"),call({conversationId:"c2"})),false);
 await t("Eve calls into Alice and Bob's chat",setDoc(doc(eve,"calls/k4"),call({callerUid:"eve",memberUids:["eve","bob"],parts:{eve:"joined",bob:"ringing"}})),false);
@@ -63,6 +64,13 @@ await t("a bad Apple token",setDoc(doc(bob,"users/bob/callDevices/d4"),{...ios,i
 await t("Eve reads Bob's phones",getDoc(doc(eve,"users/bob/callDevices/d1")),false);
 await t("list anyone's phones",getDocs(collection(bob,"users/bob/callDevices")),false);
 await t("Bob signs out: phone removed",deleteDoc(doc(bob,"users/bob/callDevices/d1")),true);
+/* public call keys */
+const key={uid:"bob",installationId:"d1",callPub:{kty:"EC",crv:"P-256",x:"A".repeat(43),y:"B".repeat(43)},endorse:{alice:"tag"},updatedAt:serverTimestamp()};
+await t("Bob publishes his device call key",setDoc(doc(bob,"users/bob/callKeys/d1"),key),true);
+await t("Eve publishes a key for Bob",setDoc(doc(eve,"users/bob/callKeys/d9"),{...key,installationId:"d9"}),false);
+await t("a key with a bad shape",setDoc(doc(bob,"users/bob/callKeys/d2"),{...key,installationId:"d2",callPub:{kty:"RSA"}}),false);
+await t("Alice reads Bob's call keys",getDocs(collection(alice,"users/bob/callKeys")),true);
+await t("Bob removes his key at sign-out",deleteDoc(doc(bob,"users/bob/callKeys/d1")),true);
 await env.cleanup();
 if(failures){console.log(failures+" calls rule check(s) failed");process.exit(1);}
 console.log("PASS: FIDUNIO calls rules");

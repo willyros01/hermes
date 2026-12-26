@@ -49,7 +49,7 @@ export function validNewCall(call){
 }
 
 export function createCallCore({repo,push,nowMs=()=>Date.now(),logger=console}={}){
-  for(const fn of ["getConversation","isBlocked","getDisplayName","listCallDevices","listOpenCallsFor","endCall","markNotified","removeCallDevice","getCall"])
+  for(const fn of ["getConversation","isBlocked","getDisplayName","listCallDevices","listOpenCallsFor","endCall","markNotified","removeCallDevice","getCall","isActiveUser"])
     if(typeof repo?.[fn]!=="function")throw new Error("Call repository is incomplete: "+fn);
   if(typeof push?.ring!=="function"||typeof push?.cancel!=="function")throw new Error("Call push sender is required.");
 
@@ -111,9 +111,12 @@ export function createCallCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     return{ok:true,cancelled};
   }
 
-  /* Relay pass: only a person on a live call gets one. */
+  /* Relay pass: for an active FIDUNIO member starting a call (the pass is needed before the call exists),
+   * or for a person on a live call. */
   async function mayGetRelay({uid,callId}){
-    if(!ID.test(String(uid||""))||!ID.test(String(callId||"")))return false;
+    if(!ID.test(String(uid||"")))return false;
+    if(!callId)return await repo.isActiveUser(uid);
+    if(!ID.test(String(callId)))return false;
     const call=await repo.getCall(callId);
     return !!call&&members(call).includes(uid)&&callIsLive(call,nowMs());
   }

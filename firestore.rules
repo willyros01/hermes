@@ -141,6 +141,11 @@ service cloud.firestore {
     function validCallDevice(uid,id,d){return d.keys().hasOnly(["uid","installationId","platform","voipToken","fcmToken","callVersion","enabled","updatedAt"])
       &&d.uid==uid&&d.installationId==id&&d.platform in ["ios-native","android-native"]&&d.callVersion is int&&d.callVersion>=1&&d.callVersion<=100&&d.enabled is bool&&d.updatedAt==request.time
       &&(d.platform=="ios-native"?(d.voipToken is string&&d.voipToken.matches("^[0-9a-fA-F]{64,200}$")&&!("fcmToken" in d)):(d.fcmToken is string&&d.fcmToken.size()>=20&&d.fcmToken.size()<=4096&&!("voipToken" in d)));}
+    // Public half of each device's call key, vouched for per chat partner (CALLS-PLAN.md decision "A"). Not secret.
+    function validCallKey(uid,id,d){return d.keys().hasOnly(["uid","installationId","callPub","endorse","updatedAt"])&&d.keys().hasAll(["uid","installationId","callPub","endorse","updatedAt"])
+      &&d.uid==uid&&d.installationId==id&&d.callPub is map&&d.callPub.keys().hasOnly(["kty","crv","x","y"])&&d.callPub.kty=="EC"&&d.callPub.crv=="P-256"
+      &&d.callPub.x is string&&d.callPub.x.size()==43&&d.callPub.y is string&&d.callPub.y.size()==43&&d.endorse is map&&d.endorse.size()<=200&&d.updatedAt==request.time;}
+    match /users/{uid}/callKeys/{installationId}{allow get,list: if registered();allow create,update: if registered()&&request.auth.uid==uid&&validCallKey(uid,installationId,request.resource.data);allow delete: if signedIn()&&request.auth.uid==uid;}
     match /users/{uid}/callDevices/{installationId}{allow get: if registered()&&request.auth.uid==uid;allow list: if false;allow create,update: if registered()&&request.auth.uid==uid&&validCallDevice(uid,installationId,request.resource.data);allow delete: if signedIn()&&request.auth.uid==uid;}
     match /calls/{callId}{
       allow get,list: if registered()&&request.auth.uid in resource.data.memberUids;
@@ -152,8 +157,8 @@ service cloud.firestore {
         allow get,list: if registered()&&request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&(resource.data.toUid==request.auth.uid||resource.data.fromUid==request.auth.uid);
         allow create: if registered()&&request.resource.data.keys().hasOnly(["fromUid","toUid","kind","env","createdAt"])&&request.resource.data.keys().hasAll(["fromUid","toUid","kind","env","createdAt"])
           &&request.resource.data.fromUid==request.auth.uid&&request.resource.data.kind in ["offer","answer","ice","bye"]&&request.resource.data.env is map&&request.resource.data.createdAt==request.time
-          &&get(/databases/$(database)/documents/calls/$(callId)).data.state in ["ringing","active"]
-          &&request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid in get(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid!=request.auth.uid;
+          &&getAfter(/databases/$(database)/documents/calls/$(callId)).data.state in ["ringing","active"]
+          &&request.auth.uid in getAfter(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid in getAfter(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid!=request.auth.uid;
         allow update,delete: if false;
       }
     }
