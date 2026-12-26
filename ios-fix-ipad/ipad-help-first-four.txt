@@ -5,14 +5,12 @@
   "Simulator Erin",
   "Simulator Owner"
  ],
- "saved": "Saving…",
- "screen": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nYou: HELP\n\nSend\nI'm OK now",
- "page": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nYou: HELP\n\nSend\nI'm OK now",
+ "saved": "Saved.",
+ "screen": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nNo messages yet.\n\nSend\nI'm OK now",
+ "page": "HELP is sent\n\nSimulator Carol, Simulator Dave, Simulator Erin and Simulator Owner are being called. Stay where you are.\n\nNo messages yet.\n\nSend\nI'm OK now",
  "popups": [],
- "warnings": [
-  "00:58:16 warn: Authoritative reconnect reconciliation failed; cloud Outbox replay blocked Firestore reconciliation did not respond in time. The message remains safely queued."
- ],
- "trace": "[\"00:57:40 HELP contact of 1\",\"00:57:43 settings card contacts=1\",\"00:57:43 settings card contacts=1\",\"00:57:44 settings card contacts=1\",\"00:57:55 settings snapshot exists=true cache=false pending=true contacts=4\",\"00:57:55 settings applied (this phone's save) contacts=4\",\"00:57:55 saved contacts=4\",\"00:57:55 settings snapshot exists=true cache=false pending=false contacts=4\",\"00:58:18 contact chat ready K3iMYm\",\"00:58:28 contact chat ready 19NHxR\",\"00:58:29 contact chat ready d844TH\",\"00:58:40 contact chat ready cQrfSN\",\"00:58:40 settings card contacts=4 (Saved.)\",\"00:58:55 HELP message: location follows later\"]",
+ "warnings": [],
+ "trace": "[\"02:02:18 HELP contact of 1\",\"02:02:18 settings card contacts=1\",\"02:02:18 settings card contacts=1\",\"02:02:19 settings card contacts=1\",\"02:02:29 settings snapshot exists=true cache=false pending=true contacts=4\",\"02:02:29 settings applied (this phone's save) contacts=4\",\"02:02:30 saved contacts=4\",\"02:02:30 settings card contacts=4 (Saved.)\",\"02:02:30 settings snapshot exists=true cache=false pending=false contacts=4\",\"02:02:49 HELP message: location follows later\",\"02:02:56 contact chat ready Qbqj1B\",\"02:03:02 contact chat ready rBfhyW\",\"02:03:03 contact chat ready XgtDlX\",\"02:03:04 contact chat ready EKsgVt\"]",
  "server": {
   "alerts": 1,
   "groups": 1,
