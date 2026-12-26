@@ -114,8 +114,23 @@ async function startApp(){
   catch(error){appStartPromise=null;throw error;}
 }
 
-function renderAuthenticatedTransitionFailure(user,error,retry){
-  const message=error?.message||String(error);
+/* 1.1.92 (iPad simulator, 25 Dec): right after a restart the database can say "the client is offline" for a few
+ * seconds while the connection comes up, and FIDUNIO showed a failure screen with the database's own words. A
+ * passing connection problem is now retried by itself (4 tries over about 30 s, "Connecting…" on screen); only then
+ * the screen appears, in plain words. */
+function isPassingConnectionProblem(error){
+  const text=String(error?.code||"")+" "+String(error?.message||error||"");
+  return /unavailable|client is offline|offline|network|timed? ?out|did not respond|deadline|failed to fetch|load failed/i.test(text);
+}
+function renderAuthenticatedTransitionFailure(user,error,retry,attempt=0){
+  console.warn("FIDUNIO opening failed",error);
+  if(isPassingConnectionProblem(error)&&attempt<4){
+    const wait=[2000,4000,8000,15000][attempt];
+    authShell(`<p class="small-note"><strong>Signed in successfully.</strong></p><p class="small-note">Connecting to FIDUNIO… (try ${attempt+1} of 4)</p>`);
+    setTimeout(async()=>{try{await retry();}catch(nextError){renderAuthenticatedTransitionFailure(user,nextError,retry,attempt+1);}},wait);
+    return;
+  }
+  const message=isPassingConnectionProblem(error)?"FIDUNIO's server can't be reached right now. Check the connection, then tap Retry.":(/firebase|firestore|permission|insufficient/i.test(String(error?.message||error))?"FIDUNIO could not open your messages. Tap Retry.":(error?.message||String(error)));
   authShell(`<p class="small-note"><strong>Signed in successfully.</strong></p><p class="small-note">FIDUNIO could not finish opening secure messaging. Your email/password was accepted; this is not being reported as a credential failure.</p><p class="warning-note">${esc(message)}</p><button class="primary" id="authTransitionRetryBtn">Retry Opening FIDUNIO</button><button class="secondary" id="authTransitionSignOutBtn" style="margin-top:10px">Use Another Account</button>`);
   document.querySelector("#authTransitionRetryBtn").onclick=async()=>{
     const btn=document.querySelector("#authTransitionRetryBtn");btn.disabled=true;btn.textContent="Retrying…";
