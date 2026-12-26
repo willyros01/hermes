@@ -20,6 +20,12 @@ on:
       platforms:
         description: Optional list instead of build/probe/PLATFORMS (e.g. android-fix)
         default: ''
+      iosref:
+        description: Source branch tested as the iPhone/iPad "fix" (calls work, 26 Dec — feat/calls-ios)
+        default: 'fix/dec24-ios'
+      androidref:
+        description: Source branch tested as the Android "fix" (calls work, 26 Dec — feat/calls-android)
+        default: 'fix/dec24-android'
 
 # 24 Dec (owner): the same test is sent to three Mac queues at once (macos-15, macos-26, xcode-27); the first
 # iPhone/iPad job to get a Mac claims the set and cancels the other waiting runs.
@@ -49,12 +55,13 @@ jobs:
           P="$(cat build/probe/PLATFORMS 2>/dev/null || echo 'android-released android-fix ios-released ios-fix')"
           [ -n "${{ inputs.platforms }}" ] && P="${{ inputs.platforms }}"
           mk(){ out="["; sep=""; for l in released fix; do case " $P " in *" $1-$l "*) r=$2; [ $l = fix ] && r=$3; out="$out$sep{\"label\":\"$l\",\"ref\":\"$r\"}"; sep=",";; esac; done; echo "$out]"; }
-          echo "android=$(mk android Android fix/dec24-android)" >> "$GITHUB_OUTPUT"
-          IOS="$(mk ios ios fix/dec24-ios)"
+          AREF="${{ inputs.androidref || 'fix/dec24-android' }}"; IREF="${{ inputs.iosref || 'fix/dec24-ios' }}"
+          echo "android=$(mk android Android "$AREF")" >> "$GITHUB_OUTPUT"
+          IOS="$(mk ios ios "$IREF")"
           # ipad-fix: the fix branch on an iPad simulator (two-panel layout), short HELP-bar probe.
           addios(){ if [ "$IOS" = "[]" ]; then IOS="[$1]"; else IOS="${IOS%]},$1]"; fi; }
           case " $P " in *" ipad-released "*) addios '{"label":"released","ref":"ios","device":"ipad"}';; esac
-          case " $P " in *" ipad-fix "*) addios '{"label":"fix","ref":"fix/dec24-ios","device":"ipad"}';; esac
+          case " $P " in *" ipad-fix "*) addios '{"label":"fix","ref":"'"$IREF"'","device":"ipad"}';; esac
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
   android:
@@ -214,6 +221,9 @@ jobs:
           plutil -replace NSFaceIDUsageDescription -string 'Test FIDUNIO simulator' ios/App/App/Info.plist
           plutil -replace NSCameraUsageDescription -string 'Test FIDUNIO simulator camera' ios/App/App/Info.plist
           plutil -replace NSLocationWhenInUseUsageDescription -string 'Test FIDUNIO simulator location' ios/App/App/Info.plist
+          # Calls (26 Dec): call centre start at launch + background modes, as in the real build; local test database over http.
+          if [ -f build/apply-ios-call.mjs ]; then node build/apply-ios-call.mjs; fi
+          plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true,"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
           export DEV="${{ matrix.device || 'iphone' }}"
           UDID="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.entries(d).filter(([rt])=>/iOS/.test(rt)).flatMap(([,list])=>list);const want=process.env.DEV==="ipad"?/^iPad Pro 13/:/^iPhone \d+$/;const pick=all.reverse().find(x=>want.test(x.name))||(process.env.DEV==="ipad"?all.find(x=>/^iPad/.test(x.name)):null);if(!pick)process.exit(1);console.log(pick.udid)')"
           echo "UDID=$UDID" >> "$GITHUB_ENV"

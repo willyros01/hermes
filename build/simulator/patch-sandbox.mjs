@@ -39,6 +39,9 @@ const emulators =
   'functionsSdk.connectFunctionsEmulator(functions,"' + host + '",5001);';
 let patched = srcFirebase.replace(appCheckAnchor, 'const appCheck=null;/* simulator only: App Check does not contact production */');
 patched = patched.replace(servicesAnchor, emulators + servicesAnchor);
+// Calls (26 Dec): the native call part reads the same local test database (only accepted for "demo-" projects).
+const callProjectAnchor='export function getFidunioFirebaseProject(){return{projectId:String(firebaseConfig?.projectId||""),apiKey:String(firebaseConfig?.apiKey||"")};}';
+if (patched.includes(callProjectAnchor)) patched = patched.replace(callProjectAnchor, 'export function getFidunioFirebaseProject(){return{projectId:String(firebaseConfig?.projectId||""),apiKey:String(firebaseConfig?.apiKey||""),emulatorHost:"' + host + '"};}');
 if (platform === 'ios') {
   // Isolated transport A/B: test Firestore's WebChannel long-polling option
   // only inside disposable WKWebView builds. No release source is changed.

@@ -110,7 +110,7 @@ const env89=await initEnv89({projectId:fixture.project,firestore:{host:'127.0.0.
 const admin89=async fn=>{let v;await env89.withSecurityRulesDisabled(async c=>{v=await fn(c.firestore());});return v;};
 const bob89=fixture.peers.find(p=>p.label==='Bob').uid;
 const bobDb89=env89.authenticatedContext(bob89).firestore();
-if(label==='fix')await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true}));
+if(label==='fix')await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true,calls:true}));
 await d.press('#redeemBtn');
 try{await until(async()=>await present('#newBtn')||await present('#tabletNewBtn'),'Messages screen',150000);}catch(e){await shot('join-stuck');log('screen: '+String(await d.appText().catch(x=>x.message)).replace(/\s+/g,' ').slice(0,500));throw e;}
 log('signed in');
@@ -433,8 +433,14 @@ if(label==='fix'){
     const errs=await js('JSON.stringify((window.__probeErrors||[]).filter(x=>/presence|features|denied|permission/i.test(x)))').then(JSON.parse).catch(()=>[]);
     const ok=bobRefused&&!/Online/.test(header)&&!dot&&mineAfter===mineBefore&&editOffered&&!popups.length&&!errs.length;
     return{ok,observed:`Bob's online write refused: ${bobRefused}; "Online" in header: ${/Online/.test(header)}; green dot: ${dot}; Alice wrote an online mark: ${mineAfter!==mineBefore}; Edit offered: ${editOffered}; pop-ups: ${popups.length?JSON.stringify(popups):'none'}; related warnings: ${errs.length?JSON.stringify(errs):'none'}`,shots:[s]};
-    }finally{await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true})).catch(()=>{});}
+    }finally{await admin89(db=>fs89.setDoc(fs89.doc(db,'system','features'),{presence:true,calls:true})).catch(()=>{});}
   });
+
+  /* ================= Voice calls, Step 1 (owner 26 Dec 2026) ================= */
+  if(fs.existsSync(path.resolve(android?'app-src':'ios-src','call-owner.js'))){
+    const {runCallChecks}=await import('./calls-checks.mjs');
+    await runCallChecks({run,check,js,present,shot,sleep,until,android,adb,d,fixture,admin:admin89,fsx:fs89,bobDb:bobDb89,bobUid:bob89,aliceUid:alice89,openChat,tapSel,unlockIfLocked,log});
+  }
 
   /* Owner list: "Settings page still moving when first opened, so an early tap can miss". Measure it. */
   await check('SETTINGS-STEADY','Open Settings and touch nothing; measure where the buttons are at 0.3, 1, 2, 4 and 8 seconds','the buttons stay in place (moved less than 5 points) once Settings shows',async()=>{

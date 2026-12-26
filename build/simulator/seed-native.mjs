@@ -19,8 +19,9 @@ try{
     const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-only',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
     const v=await r.json();
     if(!r.ok||!v.localId)throw new Error('Local Auth seed failed: '+JSON.stringify(v).slice(0,180));
-    const {publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
-    peers.push({label,uid:v.localId,email,publicJwk:publicKey.export({format:'jwk'})});
+    const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+    /* Calls (26 Dec): the call checks need Bob's account key to vouch and to encrypt, as his own phone would. Test seed only. */
+    peers.push({label,uid:v.localId,email,publicJwk:publicKey.export({format:'jwk'}),privateJwk:privateKey.export({format:'jwk'})});
   }
   const alice={email:`alice-${suffix}@simulator.invalid`,password,pin:'473829',name:'Native Test Alice'};
   const inviteToken=randomBytes(24).toString('base64url');
@@ -36,6 +37,6 @@ try{
     await batch.commit();
   });
   fs.mkdirSync(path.dirname(destination),{recursive:true});
-  fs.writeFileSync(destination,JSON.stringify({project,alice,inviteToken,inviteId,peers:peers.map(({label,uid,email})=>({label,uid,email}))},null,2)+'\n',{mode:0o600});
+  fs.writeFileSync(destination,JSON.stringify({project,alice,inviteToken,inviteId,peers:peers.map(({label,uid,email,privateJwk})=>({label,uid,email,privateJwk}))},null,2)+'\n',{mode:0o600});
   console.log('PASS: disposable Owner/Bob/Carol/Dave/Erin and admin invitation seeded into LOCAL emulator; synthetic fixture written');
 }finally{await test.cleanup();}

@@ -1,0 +1,39 @@
+    // ---- FIDUNIO voice calls (2026-12-26, owner-approved CALLS-PLAN.md) ----
+    // A call needs the "calls" switch on in system/features (owner can turn calls off with no app update).
+    function callPartsOk(p,m){return p is map&&p.keys().hasOnly(m)&&p.size()==m.size();}
+    function validCallCreate(d){return d.keys().hasOnly(["kind","conversationId","callerUid","memberUids","state","parts","createdAt"])&&d.keys().hasAll(["kind","conversationId","callerUid","memberUids","state","parts","createdAt"])
+      &&featureOn("calls")&&d.kind=="direct"&&d.callerUid==request.auth.uid&&d.state=="ringing"&&d.createdAt==request.time
+      &&d.memberUids is list&&d.memberUids.size()==2&&request.auth.uid in d.memberUids&&d.memberUids[0]!=d.memberUids[1]
+      &&d.conversationId is string&&exists(/databases/$(database)/documents/conversations/$(d.conversationId))
+      &&conversationDoc(d.conversationId).data.type=="direct"&&conversationDoc(d.conversationId).data.members.hasAll(d.memberUids)&&!("deletionState" in conversationDoc(d.conversationId).data)
+      &&directPairUnblocked(d.conversationId)&&callPartsOk(d.parts,d.memberUids)&&d.parts[request.auth.uid]=="joined"
+      &&d.parts[d.memberUids[0]==request.auth.uid?d.memberUids[1]:d.memberUids[0]]=="ringing";}
+    function callAnswer(d,old){return old.state=="ringing"&&old.parts[request.auth.uid]=="ringing"&&d.state=="active"&&d.parts[request.auth.uid]=="joined"&&d.answeredAt==request.time
+      &&d.diff(old).affectedKeys().hasOnly(["state","parts","answeredAt"])&&d.parts.diff(old.parts).affectedKeys().hasOnly([request.auth.uid]);}
+    function callEnd(d,old){return old.state in ["ringing","active"]&&d.state=="ended"&&d.endedAt==request.time
+      &&d.endReason in ["hangup","cancelled","declined","missed","failed"]&&d.diff(old).affectedKeys().hasOnly(["state","endReason","endedAt","parts"])
+      &&callPartsOk(d.parts,old.memberUids)&&d.parts.values().hasOnly(["joined","ringing","declined","left","missed"]);}
+    function validCallDevice(uid,id,d){return d.keys().hasOnly(["uid","installationId","platform","voipToken","fcmToken","callVersion","enabled","updatedAt"])
+      &&d.uid==uid&&d.installationId==id&&d.platform in ["ios-native","android-native"]&&d.callVersion is int&&d.callVersion>=1&&d.callVersion<=100&&d.enabled is bool&&d.updatedAt==request.time
+      &&(d.platform=="ios-native"?(d.voipToken is string&&d.voipToken.matches("^[0-9a-fA-F]{64,200}$")&&!("fcmToken" in d)):(d.fcmToken is string&&d.fcmToken.size()>=20&&d.fcmToken.size()<=4096&&!("voipToken" in d)));}
+    // Public half of each device's call key, vouched for per chat partner (CALLS-PLAN.md decision "A"). Not secret.
+    function validCallKey(uid,id,d){return d.keys().hasOnly(["uid","installationId","callPub","endorse","updatedAt"])&&d.keys().hasAll(["uid","installationId","callPub","endorse","updatedAt"])
+      &&d.uid==uid&&d.installationId==id&&d.callPub is map&&d.callPub.keys().hasOnly(["kty","crv","x","y"])&&d.callPub.kty=="EC"&&d.callPub.crv=="P-256"
+      &&d.callPub.x is string&&d.callPub.x.size()==43&&d.callPub.y is string&&d.callPub.y.size()==43&&d.endorse is map&&d.endorse.size()<=200&&d.updatedAt==request.time;}
+    match /users/{uid}/callKeys/{installationId}{allow get,list: if registered();allow create,update: if registered()&&request.auth.uid==uid&&validCallKey(uid,installationId,request.resource.data);allow delete: if signedIn()&&request.auth.uid==uid;}
+    match /users/{uid}/callDevices/{installationId}{allow get: if registered()&&request.auth.uid==uid;allow list: if false;allow create,update: if registered()&&request.auth.uid==uid&&validCallDevice(uid,installationId,request.resource.data);allow delete: if signedIn()&&request.auth.uid==uid;}
+    match /calls/{callId}{
+      allow get,list: if registered()&&request.auth.uid in resource.data.memberUids;
+      allow create: if registered()&&validCallCreate(request.resource.data);
+      allow update: if registered()&&request.auth.uid in resource.data.memberUids&&(callAnswer(request.resource.data,resource.data)||callEnd(request.resource.data,resource.data));
+      allow delete: if false;
+      // Call setup details: end-to-end encrypted (env), readable only by the two people on the call.
+      match /sig/{sigId}{
+        allow get,list: if registered()&&request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&(resource.data.toUid==request.auth.uid||resource.data.fromUid==request.auth.uid);
+        allow create: if registered()&&request.resource.data.keys().hasOnly(["fromUid","toUid","kind","env","createdAt"])&&request.resource.data.keys().hasAll(["fromUid","toUid","kind","env","createdAt"])
+          &&request.resource.data.fromUid==request.auth.uid&&request.resource.data.kind in ["offer","answer","ice","bye"]&&request.resource.data.env is map&&request.resource.data.createdAt==request.time
+          &&getAfter(/databases/$(database)/documents/calls/$(callId)).data.state in ["ringing","active"]
+          &&request.auth.uid in getAfter(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid in getAfter(/databases/$(database)/documents/calls/$(callId)).data.memberUids&&request.resource.data.toUid!=request.auth.uid;
+        allow update,delete: if false;
+      }
+    }
