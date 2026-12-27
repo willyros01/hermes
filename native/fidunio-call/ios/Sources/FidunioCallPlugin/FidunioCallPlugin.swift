@@ -92,7 +92,7 @@ public class FidunioCallPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Simulator checks only: the same path as an Apple call wake-up (Apple wake-ups cannot reach a simulator).
     @objc func testIncoming(_ call: CAPPluginCall) {
         center.incoming(callId: call.getString("callId") ?? "", callerName: call.getString("callerName") ?? "FIDUNIO",
-                        conversationId: call.getString("conversationId") ?? "") { call.resolve(["ok": true]) }
+                        conversationId: call.getString("conversationId") ?? "", testWithoutCallScreen: true) { call.resolve(["ok": true]) }
     }
 
     @objc func testAnswer(_ call: CAPPluginCall) { center.testAnswer(); call.resolve(["ok": true]) }

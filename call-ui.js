@@ -3,7 +3,7 @@
  * Android shows its own native call screen (CallActivity), so this screen stays hidden there.
  * KISS (owner's design rule): only what is needed now — name, one status line, Mute, Speaker, Hang up.
  */
-import {nativeCallScreen,hangUpCall,setCallMuted,setCallSpeaker,onCallEvent} from "./call-platform-adapter.js";
+import {nativeCallScreen,hangUpCall,setCallMuted,setCallSpeaker,onCallEvent,callStatus} from "./call-platform-adapter.js";
 
 const ENDED={"answered-elsewhere":"Answered on another device",declined:"Call declined",missed:"No answer",busy:"Busy",
   failed:"The call could not connect",blocked:"This call can't be made","old-version":"They need to update FIDUNIO to take calls",
@@ -59,6 +59,19 @@ export function createCallUi({onEnded=()=>{},onState=()=>{}}={}){
       <div style="display:flex">${button("hang","Hang up","#c82828")}</div></div>`:"<div></div>"}`;
   }
 
+  /* Safety (owner: cover every eventuality): while this screen shows a call, check every 3 s that the native call part
+   * still has it; if not, the screen closes. It can never stay stuck over FIDUNIO. */
+  let guard=null;
+  function watch(){
+    clearInterval(guard);guard=null;
+    if(!call)return;
+    guard=setInterval(async()=>{
+      if(!call){clearInterval(guard);guard=null;return;}
+      let st=null;try{st=await callStatus();}catch{return;}
+      const n=st?.call;
+      if(!n||n.state==="idle"||n.callId!==call.callId){const id=call.callId;handle({callId:id,state:"ended",reason:"hangup"});}
+    },3000);
+  }
   function tick(){
     clearInterval(timer);timer=null;
     if(call?.state==="active")timer=setInterval(()=>{const el=document.getElementById("fidunioCallStatus");if(el)el.textContent=statusText();},1000);
@@ -72,6 +85,7 @@ export function createCallUi({onEnded=()=>{},onState=()=>{}}={}){
       endText=ENDED[ev.reason]||"Call ended";
       draw();
       clearTimeout(endTimer);endTimer=setTimeout(()=>{endText="";draw();},1800);
+      clearInterval(guard);guard=null;
       onEnded(ev);onState(null);
       return;
     }
@@ -81,7 +95,7 @@ export function createCallUi({onEnded=()=>{},onState=()=>{}}={}){
     endText="";clearTimeout(endTimer);
     /* Incoming on iPhone/iPad: Apple's call screen does the ringing; the app screen appears once answered. */
     if(call.role==="callee"&&call.state==="ringing"){onState(call);return;}
-    draw();tick();onState(call);
+    draw();tick();watch();onState(call);
   }
 
   let started=false;

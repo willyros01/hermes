@@ -140,6 +140,12 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
 
     /// Same path as an Apple wake-up (also used by the simulator checks, where Apple wake-ups cannot arrive).
     func incoming(callId: String, callerName: String, conversationId: String, completion: @escaping () -> Void) {
+        incoming(callId: callId, callerName: callerName, conversationId: conversationId, testWithoutCallScreen: false, completion: completion)
+    }
+
+    /// testWithoutCallScreen: simulator checks only — the simulator's Apple call screen often refuses calls, so the
+    /// call is then kept ringing inside FIDUNIO to test everything after it. A real wake-up never uses this.
+    func incoming(callId: String, callerName: String, conversationId: String, testWithoutCallScreen: Bool, completion: @escaping () -> Void) {
         start()
         let uuid = UUID()
         let update = CXCallUpdate()
@@ -156,7 +162,11 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         provider?.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
             completion()
             guard let self = self else { return }
-            if let error = error { self.trace("Apple call screen refused the incoming call: \(error)"); return }   // e.g. Do Not Disturb
+            if let error = error {
+                self.trace("Apple call screen refused the incoming call: \(error)")
+                if !testWithoutCallScreen { return }   // a real phone: e.g. Do Not Disturb — it does not ring
+                self.trace("simulator check: ringing inside FIDUNIO without Apple's call screen")
+            }
             self.trace("incoming call shown")
             if busy || !valid {
                 self.provider?.reportCall(with: uuid, endedAt: Date(), reason: .failed)
@@ -193,6 +203,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
             let parts = doc["parts"] as? [String: Any] ?? [:]
             self.call?.callerUid = doc["callerUid"] as? String ?? ""
             if state == "ended" {
+                self.trace("the database says the call ended (\(doc["endReason"] as? String ?? "?"))")
                 let reason = doc["endReason"] as? String ?? "hangup"
                 self.end(reason: c.state == "ringing" && c.role == "callee" ? .unanswered : .remoteEnded, why: reason, update: false)
             } else if state == "active" && c.role == "callee" && !c.answered && (parts[r.uid] as? String) == "joined" {
@@ -290,6 +301,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     }
 
     private func mediaState(_ s: String) {
+        trace("engine: \(s)")
         guard var c = call else { return }
         if s == "connected" && c.state != "active" {
             c.state = "active"
@@ -325,13 +337,17 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         media = m
         stateEvent()
         startPolling()
-        return try await m.makeOffer()
+        let offer = try await m.makeOffer()
+        trace("offer ready (\(iceServers.count) relay entries)")
+        return offer
     }
 
     func takeAnswer(callId: String, sdp: String) async throws {
         guard let c = call, c.callId == callId, let m = media else { throw NSError(domain: "FidunioCall", code: 21) }
         if c.state == "ringing" { call?.state = "connecting"; stateEvent() }
+        trace("answer received")
         try await m.takeAnswer(sdp)
+        trace("answer taken by the engine")
     }
 
     // MARK: ending
@@ -353,6 +369,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
 
     private func finish(why: String, update: Bool) {
         guard var c = call else { return }
+        trace("call ended here: \(why) (was \(c.state), \(c.role))")
         poll?.invalidate(); poll = nil
         media?.close(); media = nil
         c.state = "ended"

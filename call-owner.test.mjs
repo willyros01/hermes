@@ -86,6 +86,12 @@ function fakes(over={}){
  assert.equal((await owner.syncDevice({peers:[]})).reason,"no-push-token");assert.equal(log.saved.length,0);}
 {const {owner}=fakes({d:{getAccountPrivateKey:()=>null}});assert.equal((await owner.syncDevice({})).reason,"locked");}
 
+/* the native part ended the call by itself: a new call can start; a native step that never answers cannot block */
+{const {owner}=fakes();
+ const r=await owner.startCall({conversationId:"c1",peerUid:"bob",peerName:"Bob"});assert.equal(r.ok,true);
+ owner.nativeEnded(r.callId);assert.equal(owner.current(),null);
+ assert.equal((await owner.startCall({conversationId:"c1",peerUid:"bob",peerName:"Bob"})).ok,true);}
+
 /* call lines in the chat */
 assert.equal(callLine({callerUid:"bob",state:"ended",endReason:"missed"},"alice"),"Missed call");
 assert.equal(callLine({callerUid:"alice",state:"ended",endReason:"declined"},"alice"),"Call declined");
