@@ -45,6 +45,25 @@ assert.equal(callIsLive(good(),NOW+CALL_STALE_MS+1),false,"a ringing call older 
  assert.deepEqual(push.calls[0][1].data,{callId:"k1",callerName:"Alice",conversationId:"c1"});
  assert.equal(log.notified.length,1);assert.equal(log.ended.length,0);}
 
+/* the ring timer is set once the phones are rung; a timer problem never stops the call */
+{const {repo}=fakeRepo();const set=[];const core=createCallCore({repo,push:fakePush(),schedule:async id=>{set.push(id);},nowMs:()=>NOW,logger:{}});
+ const r=await core.callCreated({callId:"t1",call:good()});assert.equal(r.timer,true);assert.deepEqual(set,["t1"]);}
+{const {repo}=fakeRepo();const core=createCallCore({repo,push:fakePush(),schedule:async()=>{throw new Error("queue down");},nowMs:()=>NOW,logger:{}});
+ const r=await core.callCreated({callId:"t2",call:good()});assert.equal(r.ok,true);assert.equal(r.timer,false);}
+{const {repo}=fakeRepo({listCallDevices:async()=>[]});const set=[];const core=createCallCore({repo,push:fakePush(),schedule:async id=>{set.push(id);},nowMs:()=>NOW,logger:{}});
+ await core.callCreated({callId:"t3",call:good()});assert.deepEqual(set,[],"no timer for a call that never rang");}
+
+/* ring time over: a call still ringing ends as missed; answered or ended calls are left alone */
+{const {repo,log}=fakeRepo();const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
+ const r=await core.ringTimeout({callId:"t4"});assert.deepEqual(r,{ok:true,ended:true,reason:"missed"});
+ assert.deepEqual(log.ended[0],{id:"t4",reason:"missed",expect:"ringing"});}
+{const {repo,log}=fakeRepo({getCall:async()=>good({state:"active",parts:{alice:"joined",bob:"joined"}})});const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
+ assert.equal((await core.ringTimeout({callId:"t5"})).ended,false);assert.equal(log.ended.length,0,"an answered call is never ended by the timer");}
+{const {repo,log}=fakeRepo({getCall:async()=>null});const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
+ assert.equal((await core.ringTimeout({callId:"t6"})).reason,"not-found");assert.equal(log.ended.length,0);}
+{const {repo}=fakeRepo();const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
+ assert.equal((await core.ringTimeout({callId:"../x"})).reason,"bad-id");}
+
 /* not their chat */
 {const {repo,log}=fakeRepo({getConversation:async()=>({type:"direct",members:["alice","carol"]})});const core=createCallCore({repo,push:fakePush(),nowMs:()=>NOW,logger:{}});
  assert.equal((await core.callCreated({callId:"k2",call:good()})).reason,"not-a-chat");assert.equal(log.ended[0].reason,"failed");}
@@ -116,7 +135,7 @@ assert.deepEqual(cleanIceServers([{urls:["stun:stun.cloudflare.com:3478","turn:t
  assert.deepEqual(r,{iceServers:[STUN],relay:false},"Cloudflare down: the call still tries a direct link");}
 {const r=await relayIceServers({keyId:"",keyToken:"",logger:{}});assert.equal(r.relay,false);}
 
-console.log("PASS: FIDUNIO call server — rings, busy, blocked, old version, cancel, Apple key token, relay passes");
+console.log("PASS: FIDUNIO call server — rings, busy, blocked, old version, cancel, Apple key token, relay passes, ring timer");
 
 /* the Apple request itself, against a local HTTP/2 stand-in for Apple */
 {const http2=await import("node:http2");

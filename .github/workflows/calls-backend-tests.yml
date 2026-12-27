@@ -27,7 +27,7 @@ jobs:
       - name: Calls server task installs and loads
         run: |
           npm --prefix functions-call ci --ignore-scripts --no-audit --no-fund
-          node --input-type=module -e "const m=await import('./functions-call/index.mjs');for(const n of ['callCreatedV1','callUpdatedV1','callIceServersV1'])if(typeof m[n]!=='function')throw new Error('missing '+n);console.log('PASS: calls server task loads')"
+          node --input-type=module -e "const m=await import('./functions-call/index.mjs');for(const n of ['callCreatedV1','callUpdatedV1','callIceServersV1','callRingTimeoutV1'])if(typeof m[n]!=='function')throw new Error('missing '+n);console.log('PASS: calls server task loads')"
       - name: Calls and HELP rules, and the relay stop, on the Firestore emulator
         run: |
           set -Eeuo pipefail

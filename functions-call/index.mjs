@@ -6,10 +6,12 @@
 import {initializeApp,getApps} from "firebase-admin/app";
 import {getFirestore,FieldValue} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
+import {getFunctions} from "firebase-admin/functions";
 import {onDocumentCreated,onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {onCall,HttpsError} from "firebase-functions/v2/https";
+import {onTaskDispatched} from "firebase-functions/v2/tasks";
 import {defineSecret} from "firebase-functions/params";
-import {createCallCore} from "./call-core.mjs";
+import {createCallCore,CALL_RING_TIMEOUT_SECONDS} from "./call-core.mjs";
 import {createCallPush} from "./call-push.mjs";
 import {relayIceServers,RELAY_PASS_SECONDS,STUN} from "./call-ice.mjs";
 import {createRelayMeter,METER_LIMIT_BYTES} from "./call-meter.mjs";
@@ -26,7 +28,10 @@ const SERVICE_ACCOUNT="fidunio-notification@fidunio-fef13.iam.gserviceaccount.co
 const db=getFirestore();
 const push=createCallPush({messaging:getMessaging(),getApnsKey:()=>({keyId:APNS_KEY_ID.value().trim(),teamId:TEAM_ID,keyPem:APNS_KEY.value()})});
 const meter=createRelayMeter({store:createMeterFirestoreStore({db,FieldValue}),passSeconds:RELAY_PASS_SECONDS,limit:METER_LIMIT_BYTES});
-const core=createCallCore({repo:createCallFirestoreRepo({db,FieldValue}),push});
+/* The ring timer: one Cloud Tasks run per call, CALL_RING_TIMEOUT_SECONDS after it rang (free up to 1 million a month). */
+const schedule=callId=>getFunctions().taskQueue("locations/us-central1/functions/callRingTimeoutV1")
+  .enqueue({callId},{scheduleDelaySeconds:CALL_RING_TIMEOUT_SECONDS,dispatchDeadlineSeconds:60});
+const core=createCallCore({repo:createCallFirestoreRepo({db,FieldValue}),push,schedule});
 const base={region:"us-central1",serviceAccount:SERVICE_ACCOUNT,timeoutSeconds:30,memory:"256MiB",maxInstances:10};
 
 export const callCreatedV1=onDocumentCreated({...base,secrets:[APNS_KEY,APNS_KEY_ID],document:"calls/{callId}",retry:false},
@@ -49,3 +54,5 @@ export const callIceServersV1=onCall({...base,secrets:[CF_KEY_ID,CF_KEY_TOKEN],e
     return{iceServers:[STUN],relay:false,relayStopped:true};
   return relayIceServers({keyId:CF_KEY_ID.value().trim(),keyToken:CF_KEY_TOKEN.value().trim()});
 });
+export const callRingTimeoutV1=onTaskDispatched({...base,retryConfig:{maxAttempts:3,minBackoffSeconds:10},rateLimits:{maxConcurrentDispatches:20}},
+  req=>core.ringTimeout({callId:String(req.data?.callId||"")}));
