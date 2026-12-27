@@ -85,6 +85,19 @@ async function longPressAt(p,ms=1300){if(android)adb('shell','input','swipe',Str
 async function tapSel(sel){const p=await screenPoint(sel);if(!p)throw new Error(`the button ${sel} is not on the screen`);await tapAt(p);}
 async function tapAt(p){if(android)adb('shell','input','tap',String(p.x),String(p.y));else idb('ui','tap',String(p.x),String(p.y));await sleep(1200);}
 /* Opens the chat with Simulator Bob (other chats, e.g. the first-HELP chat with Carol, may be listed first). */
+/* 27 Dec 2026 (1.2.1 iPhone run): after a restart the test once could not reach FIDUNIO at all (FEATURES-OFF:
+ * "chat reopened" timed out, and FIDUNIO was not even running afterwards). One sturdy restart for every check:
+ * stop, start, re-attach to the page, wait until the page answers (45 s); if it never does, start once more. */
+const restartFidunio=async()=>{
+  const answers=async ms=>{const end=Date.now()+ms;while(Date.now()<end){try{if(await js('document.readyState')==='complete')return true;}catch{}await sleep(2000);}return false;};
+  for(let attempt=1;attempt<=2;attempt++){
+    if(android)adb('shell','am','force-stop',APP);else{try{d.terminate(APP);}catch{}}
+    await sleep(2500);d.launch(APP);await sleep(6000);if(!android)d.disconnect?.();
+    if(await answers(45000))return;
+    log(`  (FIDUNIO did not answer after restart ${attempt}; starting it once more)`);
+  }
+  throw new Error('FIDUNIO did not start again after two tries');
+};
 const openChat=async()=>{if(await present('#messageBox')&&/Bob/.test(await js('document.querySelector("#activeChatName")?.textContent||""')))return;if(await present('#messageBox')&&await present('#backBtn')){await js('document.querySelector("#backBtn").click();true');await sleep(1500);}await js('(()=>{const rows=[...document.querySelectorAll(".conversation-open,.group-list-row")];const r=rows.find(x=>/Bob/.test(x.textContent))||rows[0];r&&r.click();return !!r})()');await until(()=>present('#messageBox'),'chat reopened',20000);};
 /* ---- sign in and open a direct chat with Simulator Bob ---- */
 log(`FIDUNIO input probe — ${platform} — ${label}`);
@@ -428,7 +441,7 @@ if(label==='fix'){
     try{
     await admin89(db=>fs89.deleteDoc(fs89.doc(db,'system','features')));
     const mineBefore=await admin89(async db=>{const x=(await fs89.getDoc(fs89.doc(db,'users',alice89))).data()||{};return x.presenceAt?.toMillis?.()||0;});
-    if(android)adb('shell','am','force-stop',APP);else d.terminate(APP);await sleep(2500);d.launch(APP);await sleep(6000);
+    await restartFidunio();
     await until(async()=>await present('.pin-code-slot')||await present('#sessionPassword')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
     await unlockIfLocked();
     await until(async()=>await present('#newBtn')||await present('#tabletNewBtn')||await present('#messageBox'),'FIDUNIO open',60000).catch(()=>{});
