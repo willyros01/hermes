@@ -27,7 +27,7 @@ TEAM_ID="VXMLKHF72B"
 APNS_KEY_ID="UF7A77Q2QM"
 P8="$HOME/AuthKey_${APNS_KEY_ID}.p8"
 MAIN_SHA="9a5112a6c6544a0945d4e679f96a50c44b673b00"
-CALLS_SHA="b26481a39014c98fe9492fce789ff641c5b7d4fe"
+CALLS_SHA="373990500639e785de5be07818fc936d052b8cfe"
 RULES_SHA256="16af95e51ecd160abef29dec63ae7583f942efff99beada383a7e08a1c406a60"
 REPO="willyros01/hermes"
 RULES_API="https://firebaserules.googleapis.com/v1"
@@ -119,9 +119,12 @@ if ! command -v firebase >/dev/null 2>&1; then npm install -g firebase-tools >>"
   cd "$ROOT"
   npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
   node functions-call/call-core.test.mjs >>"$LOG" 2>&1
+  node functions-call/call-meter.test.mjs >>"$LOG" 2>&1
+  npm --prefix functions-call ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
+  firebase emulators:exec --only firestore --project demo-fidunio-meter "node functions-call/call-meter.emulator.test.mjs" >>"$LOG" 2>&1
   firebase emulators:exec --only firestore --project demo-fidunio-call-rules "node firestore-call.rules.test.mjs" >>"$LOG" 2>&1
 ) || stop "A test failed here (see ~/cal.log)."
-echo "PASS: server logic and rules tests." | tee -a "$LOG"
+echo "PASS: server logic, rules and 900 GB relay stop tests." | tee -a "$LOG"
 
 say "6/11 Rollback script (written before any change)"
 cp "$BACKUP_DIR/firestore-before.rules" "$BACKUP_DIR/firestore.rules"
