@@ -22,6 +22,9 @@ export const CALL_TEXT=Object.freeze({
   off:"Calls are switched off for now."
 });
 
+/* A native step that never answers must never block the next call (serialized queue): at most this long. */
+const NATIVE_WAIT_MS=20000;
+function bounded(p,ms=NATIVE_WAIT_MS){let t;return Promise.race([Promise.resolve(p),new Promise((_,bad)=>{t=setTimeout(()=>bad(new Error("The call part did not answer.")),ms);})]).finally(()=>clearTimeout(t));}
 function randomId(){const b=new Uint8Array(16);globalThis.crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");}
 
 export function createCallOwner(d){
@@ -43,7 +46,7 @@ export function createCallOwner(d){
       if(!uid||!priv||!installationId)return{ok:false,reason:"locked"};
       const {projectId,apiKey,emulatorHost=""}=d.getProject();
       const refreshToken=await d.getRefreshToken();
-      const conf=await a.configureCalls({projectId,apiKey,uid,installationId,refreshToken,emulatorHost});
+      const conf=await bounded(a.configureCalls({projectId,apiKey,uid,installationId,refreshToken,emulatorHost}));
       const callPub=conf?.callKey;
       if(!validJwk(callPub))throw new Error("This device has no call key.");
       const platform=a.callPlatform()==="ios"?"ios-native":"android-native";
@@ -76,7 +79,7 @@ export function createCallOwner(d){
       if(active)return{ok:false,message:CALL_TEXT.inCall};
       const uid=d.getUid(),priv=d.getAccountPrivateKey();
       if(!uid||!priv)return{ok:false,message:CALL_TEXT.failed};
-      const mic=await a.requestMicrophone().catch(()=>({granted:false}));
+      const mic=await bounded(a.requestMicrophone(),60000).catch(()=>({granted:false}));
       if(!mic?.granted)return{ok:false,message:CALL_TEXT.noMic};
       /* The other person's devices that vouch for me. */
       const peerKey=await d.getPublicKey(peerUid);
@@ -93,7 +96,7 @@ export function createCallOwner(d){
       let relay={iceServers:[]};
       try{relay=await d.getIceServers("")||relay;}catch(e){log("relay pass failed",e?.message);}
       let sdp;
-      try{sdp=(await a.startOutgoingCall({callId,peerName,conversationId,iceServers:relay.iceServers||[]}))?.sdp;}
+      try{sdp=(await bounded(a.startOutgoingCall({callId,peerName,conversationId,iceServers:relay.iceServers||[]})))?.sdp;}
       catch(e){return{ok:false,message:/progress/i.test(String(e?.message))?CALL_TEXT.inCall:CALL_TEXT.failed};}
       if(!sdp){await a.hangUpCall(callId).catch(()=>{});return{ok:false,message:CALL_TEXT.failed};}
       const offers=[];
@@ -135,7 +138,7 @@ export function createCallOwner(d){
       try{
         const sdp=await openAnswer({accountPrivateKey:d.getAccountPrivateKey(),deviceJwk:dev.jwk,callId,deviceId,env:row.env});
         active.answered=true;
-        await a.takeCallAnswer({callId,sdp});
+        await bounded(a.takeCallAnswer({callId,sdp}));
       }catch(e){log("answer could not be used",e?.message);await hangUp(callId,"failed");}
     });
   }
@@ -148,9 +151,11 @@ export function createCallOwner(d){
     });
   }
 
+  /* The native call part ended the call (for any reason): this owner forgets it, so a new call can start. */
+  function nativeEnded(callId){if(active&&active.callId===callId){clearActive(callId);}}
   function current(){return active?{callId:active.callId,peerName:active.peerName,peerUid:active.peerUid}:null;}
 
-  return Object.freeze({syncDevice,noteVoipToken,startCall,hangUp,current,_onCallDoc:onCallDoc,_onAnswers:onAnswers});
+  return Object.freeze({syncDevice,noteVoipToken,startCall,hangUp,current,nativeEnded,_onCallDoc:onCallDoc,_onAnswers:onAnswers});
 }
 
 /* "Missed call", "Call, 5 min" — the chat's call lines (plain words). */

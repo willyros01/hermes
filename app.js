@@ -1564,7 +1564,7 @@ const helpOwner=createHelpOwner({app,render,navigate:route=>{state.route=route;r
 /* ---- FIDUNIO voice calls (CALLS-PLAN.md, owner-approved 26 Dec 2026) ----
  * The calls part is shown only while the owner's "calls" switch is on (system/features). Answering runs in the
  * native call part (works with the app closed / phone locked); this app part registers the device and starts calls. */
-const callUi=createCallUi({onEnded:()=>{if(state.route==="chat")render({background:true});}});
+const callUi=createCallUi({onEnded:ev=>{try{callOwner.nativeEnded(ev?.callId);}catch{}if(state.route==="chat")render({background:true});}});
 async function androidPushToken(){try{const r=await globalThis.Capacitor?.Plugins?.FirebaseMessaging?.getToken?.();return String(r?.token||"");}catch{return "";}}
 const callOwner=createCallOwner({
   getUid:()=>firebaseUser?.uid||"",
