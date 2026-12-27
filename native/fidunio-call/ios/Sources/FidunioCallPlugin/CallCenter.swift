@@ -29,6 +29,8 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         var state: String             // "ringing" | "connecting" | "active" | "ended"
         var callerUid: String = ""
         var answered = false
+        /// true only when Apple's call system took this call (a refused one is run by FIDUNIO directly)
+        var callKit = false
     }
 
     private var started = false
@@ -173,6 +175,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
                 return
             }
             self.call = Call(uuid: uuid, callId: callId, role: "callee", peerName: callerName, conversationId: conversationId, state: "ringing")
+            self.call?.callKit = (error == nil)
             self.stateEvent()
             self.startPolling()
         }
@@ -219,7 +222,9 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     // MARK: CXProviderDelegate
 
     public func providerDidReset(_ provider: CXProvider) {
-        media?.close(); media = nil; call = nil; poll?.invalidate()
+        trace("Apple call system reset")
+        // A call Apple's call system never took (it refused it) is not part of the reset: it goes on.
+        if call?.callKit == true { finish(why: "failed", update: true) }
     }
 
     public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
@@ -325,7 +330,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         let handle = CXHandle(type: .generic, value: String(peerName.prefix(80)))
         let action = CXStartCallAction(call: uuid, handle: handle)
         action.isVideo = false
-        do { try await controller.request(CXTransaction(action: action)) }
+        do { try await controller.request(CXTransaction(action: action)); call?.callKit = true }
         catch { trace("Apple call system refused the outgoing call (\(error)); audio switched on directly"); manualAudio() }
         let u = CXCallUpdate()
         u.remoteHandle = handle
