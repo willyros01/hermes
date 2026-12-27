@@ -7,7 +7,7 @@
 # What it does:
 # - switches to fidunio-fef13 and checks the project number
 # - checks the Apple push key with ONE harmless request to Apple ("Apple key OK")
-# - asks for your Cloudflare account ID and access pass (API token), makes the free relay key and tests it
+# - asks for your Cloudflare access pass (API token), finds your account, makes the free relay key and tests it
 # - saves the live database rules and STOPS unless they exactly match FIDUNIO main
 # - downloads the tested calls code, checks it is exactly the tested version, tests the rules on the emulator
 # - writes a rollback script BEFORE changing anything
@@ -71,12 +71,20 @@ echo "Apple answered: $APPLE" >> "$LOG"
 echo "PASS: Apple key OK." | tee -a "$LOG"
 
 say "3/11 Cloudflare free relay key"
-echo "Paste your Cloudflare Account ID, then press Enter:"
-read -r CF_ACCOUNT
-[[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
 echo "Paste the Cloudflare access pass (API token), then press Enter (it will not show):"
 read -rs CF_TOKEN; echo
 [[ ${#CF_TOKEN} -ge 30 ]] || stop "That access pass looks too short."
+# The script finds your Cloudflare Account ID itself; it asks only if Cloudflare does not tell it.
+ACCTS="$(curl -sS "https://api.cloudflare.com/client/v4/accounts" -H "Authorization: Bearer $CF_TOKEN")"
+CF_COUNT="$(jq -r '.result|length' <<<"$ACCTS" 2>/dev/null || echo 0)"
+if [[ "$CF_COUNT" == "1" ]]; then
+  CF_ACCOUNT="$(jq -r '.result[0].id' <<<"$ACCTS")"
+  echo "Cloudflare account found: $(jq -r '.result[0].name' <<<"$ACCTS")" | tee -a "$LOG"
+else
+  echo "Cloudflare did not say which account. Paste your Cloudflare Account ID, then press Enter:"
+  read -r CF_ACCOUNT
+fi
+[[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
 MADE="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/calls/turn_keys" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d '{"name":"fidunio-calls"}')"
 CF_KEY_ID="$(jq -r '.result.uid // empty' <<<"$MADE")"
 CF_KEY_TOKEN="$(jq -r '.result.key // empty' <<<"$MADE")"
