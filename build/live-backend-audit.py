@@ -35,11 +35,12 @@ EXPECTED = {
  "notifyDirectMessageCreatedV1":"notification","notifyGroupMessageCreatedV1":"notification",
  "purgeDisappearingMessagesV1":"disappearing-purge",
  "claimNotificationLeaseV1":"notification","revokeNotificationLeaseV1":"notification",
+ "callIceServersV1":"notification",
 }
 # 1.2.0 (owner 27 Dec): callables the app knows but that go live only when the owner runs the setup script
 # (calls: cal.txt). The app uses them only after that script switches the feature on. Classified, checked like the
 # others once live; not required to be live yet. Move to EXPECTED after the script has run.
-PENDING = {"callIceServersV1":"notification"}
+PENDING = {}  # callIceServersV1 went live with cal.txt on 27 Dec 2026
 SERVICE_ACCOUNTS = {
  "recovery":f"fidunio-recovery@{P}.iam.gserviceaccount.com",
  "message-delete":f"fidunio-message-delete@{P}.iam.gserviceaccount.com",
