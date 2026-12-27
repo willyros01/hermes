@@ -25,14 +25,16 @@ export async function runCallChecks(x){
   const bringBack=async()=>{if(android){adb('shell','am','start','-n','io.github.willyros01.fidunio/.MainActivity');}await sleep(2500);await unlockIfLocked();await openChat();};
 
   /* Microphone allowed for the test app (a person taps Allow once; the simulator cannot show that question here). */
+  /* Then FIDUNIO is started again, as after the owner switches calls on (the switch is read at start-up; the
+   * FEATURES-OFF check before this one started FIDUNIO with the switch removed). */
   try{
     if(android)adb('shell','pm','grant','io.github.willyros01.fidunio','android.permission.RECORD_AUDIO');
-    else{/* iOS restarts an app whose permission changes: grant, then start FIDUNIO again and unlock. */
-      x.run('xcrun',['simctl','privacy',process.env.UDID,'grant','microphone','io.github.willyros01.fidunio']);
-      d.terminate('io.github.willyros01.fidunio');await sleep(2000);d.launch('io.github.willyros01.fidunio');await sleep(6000);d.disconnect?.();
-      await until(async()=>await present('.pin-code-slot')||await present('#sessionPassword')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
-      await unlockIfLocked();}
+    else x.run('xcrun',['simctl','privacy',process.env.UDID,'grant','microphone','io.github.willyros01.fidunio']);
   }catch(e){log('mic grant: '+e.message);}
+  if(android)adb('shell','am','force-stop','io.github.willyros01.fidunio');else d.terminate('io.github.willyros01.fidunio');
+  await sleep(2500);d.launch('io.github.willyros01.fidunio');await sleep(6000);if(!android)d.disconnect?.();
+  await until(async()=>await present('.pin-code-slot')||await present('#sessionPassword')||await present('#newBtn')||await present('#tabletNewBtn'),'unlock or Messages',90000).catch(()=>{});
+  await unlockIfLocked();
 
   await check('CALL-READY','After unlock, FIDUNIO registers this phone for calls','the phone has a call key vouched for Bob on the server, and the call button shows in the chat with Bob',async()=>{
     await openChat();
