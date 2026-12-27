@@ -391,6 +391,20 @@ if(label==='fix'){
     return{ok:ok&&saveVisible,observed:`Save button visible above the keyboard: ${saveVisible}; message under the box: "${editMsg}"; box started with "${prefilled}"; chat shows new text: ${/Edited 202/.test(chat)}, old text gone: ${!/Edit me 101/.test(chat)}; extra "✏️ Edited" bubble on screen: ${extraBubble?'YES':'no'}; server: ${added.length} new encrypted message(s), ${changed.length} changed; plain text on server: ${plain?'YES':'no'}`,shots:[s]};
   });
 
+  await check('STORAGE-REOPEN','The phone closes FIDUNIO\'s own storage, as iPadOS does in the background (1.2.1: iPad minis, 27 Dec); then Alice sends "After close 303"','the message is sent and saved as normal; no "Firebase connection problem" banner',async()=>{
+    await openChat();
+    await js('(()=>{window.__storeClosed=null;Promise.resolve(globalThis.__fidunioCloseLocalStorageForTest?.()).then(r=>window.__storeClosed=r?"closed":"no test hook",e=>window.__storeClosed="failed: "+e.message);return true})()');
+    await until(async()=>!!(await js('window.__storeClosed||""')),'storage closed',10000).catch(()=>{});
+    const how=await js('window.__storeClosed||"no answer"');
+    await sendText('After close 303');await hideKeyboard();
+    const sent=await until(async()=>/After close 303[\s\S]*Sent/.test(await js('document.querySelector("#chatArea")?.innerText||""')),'sent',40000).then(()=>true,()=>false);
+    await sleep(3000);
+    const banners=await js('[...document.querySelectorAll(".status-banner")].map(b=>b.innerText.replace(/\\s+/g," ")).join(" | ")');
+    const bad=/connection problem|IDBDatabase|closing/i.test(banners);
+    const s=await shot('storage-reopen');
+    return{ok:how==='closed'&&sent&&!bad,observed:`storage closed by the test: ${how}; message sent: ${sent}; banners: ${banners||'none'}`,shots:[s]};
+  });
+
   await check('ONLINE','Bob opens FIDUNIO (his phone writes "online"); a little later he leaves it (writes "away")','green dot on Bob and "Online" in the chat header while he is online; both gone when he leaves; Alice\'s own phone tells the server she is online',async()=>{
     await openChat();
     await fs89.updateDoc(fs89.doc(bobDb89,'users',bob89),{presenceState:'online',presenceAt:fs89.serverTimestamp()});

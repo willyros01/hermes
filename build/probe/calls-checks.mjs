@@ -78,6 +78,24 @@ export async function runCallChecks(x){
     const lg1=ok?'':await steps();return{ok,observed:lg1+`"Calling…" shown: ${calling}; Bob's phone connected: ${r.connected}; Alice's phone in the call: ${active}; sound Bob→Alice: ${app.bytesReceived||0} bytes; sound Alice→Bob: ${b.received} packets; call timer shown: ${timer}; ended on the server after Hang up: ${ended}; phone back to idle: ${idle}; chat shows "Outgoing call": ${line}; pop-ups: ${pops.length?JSON.stringify(pops):'none'}`,shots:[s1,s2,s3]};
   });
 
+  await check('CALL-NO-ANSWER','Alice calls Bob; Bob\'s phone rings but nobody answers; Alice waits (1.2.1: found on the owner\'s iPad, 27 Dec)','after the ring time (47 s) Alice\'s phone ends the call by itself; the call is "missed" on the server; the chat shows "No answer"; no pop-up',async()=>{
+    /* The simulator has no calls server part, so this proves the PHONE's own ring time (the live server also has one). */
+    await bob.register();await openChat();await popupsHook();
+    const startedAt=Date.now();
+    await tapSel('#callBtn');
+    const ringing=await waitState(['ringing'],15000);
+    const s1=await shot('call-no-answer-calling');
+    const idle=await waitState(['idle'],75000);
+    const secs=Math.round((Date.now()-startedAt)/1000);
+    const id=await admin(async db=>{const q=await fsx.getDocs(fsx.collection(db,'calls'));const mine=q.docs.filter(x=>x.data().callerUid===aliceUid).map(x=>({id:x.id,...x.data()}));mine.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));return mine[0]||null;});
+    if(android)await bringBack();else await openChat();
+    const line=await until(async()=>/No answer/.test(await chatText()),'No answer line',15000).then(()=>true,()=>false);
+    const pops=await popups();const s2=await shot('call-no-answer-done');
+    const ok=ringing==='ringing'&&idle==='idle'&&secs>=40&&secs<=80&&id?.state==='ended'&&id?.endReason==='missed'&&line&&!pops.length;
+    const lg=ok?'':await steps();
+    return{ok,observed:lg+`calling: ${ringing}; ended by itself: ${idle} after ${secs} s; on the server: ${id?.state||'?'} / ${id?.endReason||'?'}; "No answer" in the chat: ${line}; pop-ups: ${JSON.stringify(pops)}`,shots:[s1,s2]};
+  });
+
   await check('CALL-IN','Bob calls Alice; her phone rings; she answers; Bob talks for 3 seconds, then hangs up','her phone rings with Bob\'s name; after Answer the call connects with sound both ways; when Bob hangs up her phone ends the call; the chat shows the call',async()=>{
     await openChat();
     const c=await bob.callAlice({conversationId:dm});
