@@ -10,7 +10,15 @@ export async function runCallChecks(x){
   if(!peer?.privateJwk){log('CALLS: the test seed has no Bob account key; call checks skipped (old seed)');return;}
   const bob=await createBobPhone({fsx,bobDb,bobUid,bobPrivateJwk:peer.privateJwk,aliceUid});
   const dm='dm_'+[aliceUid,bobUid].sort().join('_');
-  const plugin=(m,a={})=>js(`(async()=>JSON.stringify(await Capacitor.Plugins.FidunioCall.${m}(${JSON.stringify(a)})))()`).then(s=>{try{return JSON.parse(s);}catch{return s;}});
+  /* The iPhone test helper does not wait for the app's answers, so each call part answer is parked in the page and
+   * read back (same on Android). */
+  const plugin=async(m,a={})=>{
+    const key='__pc'+Math.random().toString(36).slice(2,8);
+    await js(`(()=>{window.${key}=null;Capacitor.Plugins.FidunioCall.${m}(${JSON.stringify(a)}).then(r=>{window.${key}=JSON.stringify({ok:r||{}})},e=>{window.${key}=JSON.stringify({err:String(e&&e.message||e)})});return true})()`);
+    const end=Date.now()+15000;
+    while(Date.now()<end){const v=await js(`window.${key}`);if(v){const r=JSON.parse(v);if(r.err)throw new Error('call part: '+r.err);return r.ok;}await sleep(300);}
+    throw new Error('the call part did not answer '+m);
+  };
   const status=()=>plugin('getStatus').catch(()=>({}));
   const callState=async()=>((await status())?.call?.state)||'idle';
   const waitState=async(want,ms)=>{const end=Date.now()+ms;let s='';while(Date.now()<end){s=await callState();if(want.includes(s))return s;await sleep(500);}return s;};
@@ -41,7 +49,7 @@ export async function runCallChecks(x){
     const ok=await until(async()=>admin(async db=>{const q=await fsx.getDocs(fsx.collection(db,'users',aliceUid,'callKeys'));return q.docs.some(k=>typeof k.data().endorse?.[bobUid]==='string');}),'call key vouched for Bob',45000).then(()=>true,()=>false);
     const button=await until(()=>present('#callBtn'),'call button',20000).then(()=>true,()=>false);
     const st=await status();const s=await shot('call-ready');
-    return{ok:ok&&button&&st?.hasCallKey===true,observed:`vouched call key on the server: ${ok}; call button in the chat: ${button}; call part ready on the phone: ${!!st?.hasCallKey} (${st?.platform||'?'})`,shots:[s]};
+    return{ok:ok&&button&&st?.hasCallKey===true,observed:`vouched call key on the server: ${ok}; call button in the chat: ${button}; call part ready on the phone: ${!!st?.hasCallKey} (${st?.platform||'?'}${st?.keyStore?', key kept in: '+st.keyStore:''})`,shots:[s]};
   });
 
   await check('CALL-OUT','Alice taps the call button in the chat with Bob; Bob\'s phone answers; both talk for 3 seconds; Alice taps Hang up','"Calling…", then the call connects; sound flows both ways (encrypted end to end); Hang up ends it for both; the chat shows the call',async()=>{

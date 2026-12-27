@@ -223,6 +223,7 @@ jobs:
           plutil -replace NSLocationWhenInUseUsageDescription -string 'Test FIDUNIO simulator location' ios/App/App/Info.plist
           # Calls (26 Dec): call centre start at launch + background modes, as in the real build; local test database over http.
           if [ -f build/apply-ios-call.mjs ]; then node build/apply-ios-call.mjs; fi
+          node ../build/simulator/patch-ios-call-store.mjs .
           plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true,"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
           export DEV="${{ matrix.device || 'iphone' }}"
           UDID="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.entries(d).filter(([rt])=>/iOS/.test(rt)).flatMap(([,list])=>list);const want=process.env.DEV==="ipad"?/^iPad Pro 13/:/^iPhone \d+$/;const pick=all.reverse().find(x=>want.test(x.name))||(process.env.DEV==="ipad"?all.find(x=>/^iPad/.test(x.name)):null);if(!pick)process.exit(1);console.log(pick.udid)')"
