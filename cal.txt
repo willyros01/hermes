@@ -7,7 +7,7 @@
 # What it does:
 # - switches to fidunio-fef13 and checks the project number
 # - checks the Apple push key with ONE harmless request to Apple ("Apple key OK")
-# - asks for your Cloudflare account ID and access pass (API token), makes the free relay key and tests it
+# - asks for your Cloudflare access pass (API token), finds your account, makes the free relay key and tests it
 # - saves the live database rules and STOPS unless they exactly match FIDUNIO main
 # - downloads the tested calls code, checks it is exactly the tested version, tests the rules on the emulator
 # - writes a rollback script BEFORE changing anything
@@ -27,7 +27,7 @@ TEAM_ID="VXMLKHF72B"
 APNS_KEY_ID="UF7A77Q2QM"
 P8="$HOME/AuthKey_${APNS_KEY_ID}.p8"
 MAIN_SHA="9a5112a6c6544a0945d4e679f96a50c44b673b00"
-CALLS_SHA="b26481a39014c98fe9492fce789ff641c5b7d4fe"
+CALLS_SHA="373990500639e785de5be07818fc936d052b8cfe"
 RULES_SHA256="16af95e51ecd160abef29dec63ae7583f942efff99beada383a7e08a1c406a60"
 REPO="willyros01/hermes"
 RULES_API="https://firebaserules.googleapis.com/v1"
@@ -63,7 +63,7 @@ const h=b({alg:"ES256",kid:process.env.KID}),p=b({iss:process.env.TID,iat:Math.f
 const s=crypto.sign("sha256",Buffer.from(h+"."+p),{key:crypto.createPrivateKey(fs.readFileSync(process.env.P8)),dsaEncoding:"ieee-p1363"}).toString("base64url");
 const c=http2.connect("https://api.push.apple.com");c.on("error",e=>{console.log("NOCONNECT "+e.code);process.exit(0);});
 const r=c.request({":method":"POST",":path":"/3/device/"+"0".repeat(64),authorization:"bearer "+h+"."+p+"."+s,"apns-topic":"io.github.willyros01.fidunio.voip","apns-push-type":"voip","apns-priority":"10"});
-let st=0,d="";r.on("error",e=>{console.log("NOCONNECT "+(e.cause?.code||e.code));process.exit(0);});r.on("response",x=>st=x[":status"]);r.on("data",x=>d+=x);r.on("end",()=>{let why="";try{why=JSON.parse(d).reason}catch{}console.log(st+" "+why);c.close();});r.end("{}");
+let st=0,d="";r.on("error",e=>{console.log("NOCONNECT "+(e.cause?.code||e.code));process.exit(0);});r.on("response",x=>st=x[":status"]);r.on("data",x=>d+=x);r.on("end",()=>{let why="";try{why=JSON.parse(d).reason}catch{}console.log(st+" "+why);process.exit(0);});r.end("{}");
 setTimeout(()=>{console.log("TIMEOUT");process.exit(0)},15000);' 2>>"$LOG")"
 echo "Apple answered: $APPLE" >> "$LOG"
 # A made-up phone address is refused as "BadDeviceToken" ONLY when the key itself was accepted.
@@ -71,20 +71,18 @@ echo "Apple answered: $APPLE" >> "$LOG"
 echo "PASS: Apple key OK." | tee -a "$LOG"
 
 say "3/11 Cloudflare free relay key"
-echo "Paste your Cloudflare Account ID, then press Enter:"
-read -r CF_ACCOUNT
-[[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
-echo "Paste the Cloudflare access pass (API token), then press Enter (it will not show):"
-read -rs CF_TOKEN; echo
-[[ ${#CF_TOKEN} -ge 30 ]] || stop "That access pass looks too short."
-MADE="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/calls/turn_keys" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d '{"name":"fidunio-calls"}')"
-CF_KEY_ID="$(jq -r '.result.uid // empty' <<<"$MADE")"
-CF_KEY_TOKEN="$(jq -r '.result.key // empty' <<<"$MADE")"
-unset CF_TOKEN
-[[ -n "$CF_KEY_ID" && -n "$CF_KEY_TOKEN" ]] || stop "Cloudflare refused: $(jq -c '.errors' <<<"$MADE" 2>/dev/null | cut -c1-160)"
+# The relay key is made by hand on the Cloudflare page (Realtime > TURN Server). Only its two values are pasted here.
+echo "Paste the TURN Token ID, then press Enter:"
+read -r CF_KEY_ID
+CF_KEY_ID="$(printf '%s' "$CF_KEY_ID" | tr -cd '0-9a-zA-Z')"
+[[ ${#CF_KEY_ID} -ge 20 ]] || stop "That TURN Token ID looks too short."
+echo "Paste the API Token shown under it, then press Enter (it will not show):"
+read -rs CF_KEY_TOKEN; echo
+CF_KEY_TOKEN="$(printf '%s' "$CF_KEY_TOKEN" | tr -cd '0-9a-zA-Z_-')"
+[[ ${#CF_KEY_TOKEN} -ge 20 ]] || stop "That API Token looks too short."
 TURN="$(curl -sS -X POST "https://rtc.live.cloudflare.com/v1/turn/keys/$CF_KEY_ID/credentials/generate-ice-servers" -H "Authorization: Bearer $CF_KEY_TOKEN" -H "Content-Type: application/json" -d '{"ttl":600}')"
 jq -e '.iceServers|tostring|test("turn:")' <<<"$TURN" >/dev/null || stop "The new relay key did not work: $(cut -c1-160 <<<"$TURN")"
-echo "PASS: relay key made and tested ($CF_KEY_ID)." | tee -a "$LOG"
+echo "PASS: relay key tested ($CF_KEY_ID)." | tee -a "$LOG"
 
 live_rules(){ # $1 = output file
   local token rs
@@ -121,9 +119,12 @@ if ! command -v firebase >/dev/null 2>&1; then npm install -g firebase-tools >>"
   cd "$ROOT"
   npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
   node functions-call/call-core.test.mjs >>"$LOG" 2>&1
+  node functions-call/call-meter.test.mjs >>"$LOG" 2>&1
+  npm --prefix functions-call ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
+  firebase emulators:exec --only firestore --project demo-fidunio-meter "node functions-call/call-meter.emulator.test.mjs" >>"$LOG" 2>&1
   firebase emulators:exec --only firestore --project demo-fidunio-call-rules "node firestore-call.rules.test.mjs" >>"$LOG" 2>&1
 ) || stop "A test failed here (see ~/cal.log)."
-echo "PASS: server logic and rules tests." | tee -a "$LOG"
+echo "PASS: server logic, rules and 900 GB relay stop tests." | tee -a "$LOG"
 
 say "6/11 Rollback script (written before any change)"
 cp "$BACKUP_DIR/firestore-before.rules" "$BACKUP_DIR/firestore.rules"
@@ -159,11 +160,12 @@ say "8/11 Database look-up indexes for calls"
 mkidx(){ gcloud firestore indexes composite create --project "$PROJECT" --collection-group=calls "$@" >>"$LOG" 2>&1 || grep -q "already exists" "$LOG"; }
 mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=state,order=ascending || stop "Index 1 failed."
 mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=conversationId,order=ascending --field-config field-path=createdAt,order=descending || stop "Index 2 failed."
+mkidx --field-config field-path=conversationId,order=ascending --field-config field-path=memberUids,array-config=contains --field-config field-path=createdAt,order=descending || stop "Index 3 failed."
 for i in $(seq 1 60); do
   N="$(gcloud firestore indexes composite list --project "$PROJECT" --format=json 2>/dev/null | jq '[.[]|select(.name|test("/collectionGroups/calls/"))|select(.state=="READY")]|length')"
-  [[ "$N" -ge 2 ]] && break; sleep 10
+  [[ "$N" -ge 3 ]] && break; sleep 10
 done
-[[ "$N" -ge 2 ]] || stop "Indexes not ready after 10 minutes; run cal.txt again later."
+[[ "$N" -ge 3 ]] || stop "Indexes not ready after 10 minutes; run cal.txt again later."
 echo "PASS: indexes ready." | tee -a "$LOG"
 
 say "9/11 Deploy ONLY the calls server task (codebase call)"

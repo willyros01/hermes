@@ -48,7 +48,10 @@ export function validNewCall(call){
   return callees(call).every(uid=>parts[uid]==="ringing");
 }
 
-export function createCallCore({repo,push,nowMs=()=>Date.now(),logger=console}={}){
+export const CALL_RING_TIMEOUT_SECONDS=47;     /* the server ends a call nobody answered (same time the phones use) */
+
+/* schedule(callId) is optional: it asks for ringTimeout(callId) to run CALL_RING_TIMEOUT_SECONDS later. */
+export function createCallCore({repo,push,schedule=null,nowMs=()=>Date.now(),logger=console}={}){
   for(const fn of ["getConversation","isBlocked","getDisplayName","listCallDevices","listOpenCallsFor","endCall","markNotified","removeCallDevice","getCall","isActiveUser"])
     if(typeof repo?.[fn]!=="function")throw new Error("Call repository is incomplete: "+fn);
   if(typeof push?.ring!=="function"||typeof push?.cancel!=="function")throw new Error("Call push sender is required.");
@@ -92,7 +95,26 @@ export function createCallCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     if(!devices){await repo.endCall(callId,"old-version",{expect:"ringing"});return{ok:false,reason:"old-version"};}
     await repo.markNotified(callId,{ringSent:sent,ringFailed:failed});
     logger.info?.("FIDUNIO call rang",{callId,sent,failed});
-    return{ok:true,sent,failed};
+    /* Nobody answers: the server ends the call after the ring time ("No answer" / "Missed call").
+     * If the timer cannot be set, the phones' own ring time still applies (never blocks the call). */
+    let timer=false;
+    if(typeof schedule==="function"){
+      try{await schedule(callId);timer=true;}
+      catch(error){logger.warn?.("FIDUNIO call ring timer could not be set",{callId,error:String(error?.message||error)});}
+    }
+    return{ok:true,sent,failed,timer};
+  }
+
+  /* The ring time is over: a call still ringing is ended as missed. A call answered, declined or
+   * ended meanwhile is left alone (endCall only changes a call that is still "ringing"). */
+  async function ringTimeout({callId}){
+    if(!ID.test(String(callId||"")))return{ok:false,reason:"bad-id"};
+    const call=await repo.getCall(callId);
+    if(!call){logger.info?.("FIDUNIO call ring timeout: no such call",{callId});return{ok:true,ended:false,reason:"not-found"};}
+    if(call.state!=="ringing"){logger.info?.("FIDUNIO call ring timeout: already "+call.state,{callId});return{ok:true,ended:false,reason:call.state};}
+    const ended=await repo.endCall(callId,"missed",{expect:"ringing"});
+    logger.info?.("FIDUNIO call ring timeout: ended as missed",{callId,ended});
+    return{ok:true,ended:!!ended,reason:"missed"};
   }
 
   /* A call ended while others' phones were still ringing: tell those phones to stop. */
@@ -121,5 +143,5 @@ export function createCallCore({repo,push,nowMs=()=>Date.now(),logger=console}={
     return !!call&&members(call).includes(uid)&&callIsLive(call,nowMs());
   }
 
-  return Object.freeze({callCreated,callUpdated,mayGetRelay});
+  return Object.freeze({callCreated,callUpdated,mayGetRelay,ringTimeout});
 }

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# crv.txt — check the FIDUNIO ring timer works (changes nothing except one test timer for a made-up call).
+# crt.txt's live test ran only seconds after the timer's start permission was given; Google can take
+# a minute or two to apply a new permission. This waits, then tests again. Output: ~/crv.log
+set -uo pipefail
+PROJECT="fidunio-fef13"; NUMBER="130339622893"; REGION="us-central1"
+SA="fidunio-notification@fidunio-fef13.iam.gserviceaccount.com"
+LOG="$HOME/crv.log"; : > "$LOG"; exec > >(tee -a "$LOG") 2>&1
+F='resource.type="cloud_run_revision" AND resource.labels.service_name="callringtimeoutv1"'
+done_ok(){ echo; echo "############ SUMMARY ############"; echo "SUCCESS"; echo "The ring timer works: $1"; echo "A call nobody answers now ends after 47 seconds."; echo "Log: ~/crv.log"; echo "#################################"; exit 0; }
+
+echo "==== 1/3 Project check ===="
+gcloud config set project "$PROJECT" >/dev/null 2>&1
+[[ "$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')" == "$NUMBER" ]] || { echo "STOP: wrong project"; exit 1; }
+echo "PASS: project $PROJECT"
+
+echo; echo "==== 2/3 Did crt.txt's test timer run on Google's automatic retry? ===="
+ok="$(gcloud logging read "$F AND textPayload:\"crttest\"" --freshness=30m --limit=1 --format='value(textPayload)' 2>/dev/null)"
+[[ -n "$ok" ]] && done_ok "$(cut -c1-80 <<<"$ok")"
+echo "  not yet seen"
+
+echo; echo "==== 3/3 New test timer (waits up to 3 minutes, a line every 15 seconds) ===="
+TEST="crvtest$(date +%s)"; URL="https://$REGION-$PROJECT.cloudfunctions.net/callRingTimeoutV1"
+gcloud tasks create-http-task --queue=callRingTimeoutV1 --location="$REGION" --url="$URL" --method=POST \
+  --header="Content-Type: application/json" --body-content="{\"data\":{\"callId\":\"$TEST\"}}" \
+  --oidc-service-account-email="$SA" --oidc-token-audience="$URL" >/dev/null 2>&1 || { echo "STOP: could not set the test timer"; exit 1; }
+for s in 15 30 45 60 75 90 105 120 135 150 165 180; do
+  sleep 15; echo "  ... waiting ($s seconds)"
+  ok="$(gcloud logging read "$F AND textPayload:\"$TEST\"" --freshness=10m --limit=1 --format='value(textPayload)' 2>/dev/null)"
+  [[ -n "$ok" ]] && done_ok "$(cut -c1-80 <<<"$ok")"
+done
+bad="$(gcloud logging read "$F AND severity>=WARNING" --freshness=5m --limit=1 --format='value(textPayload)' 2>/dev/null | cut -c1-160)"
+echo; echo "############ SUMMARY ############"; echo "FAILED: the test timer did not run in 3 minutes."
+echo "Google said: ${bad:-nothing}"; echo "Calls still work as before (without the timer)."; echo "Log: ~/crv.log"; echo "#################################"; exit 1
