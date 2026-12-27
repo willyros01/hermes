@@ -184,9 +184,19 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     // MARK: watching the call in the database
 
     private func startPolling() {
+        // A timer only runs on a thread that keeps running: always the main one (27 Dec 2026: for the CALLER
+        // it was set up off the main thread and never fired, so a call nobody answered kept "Calling...").
+        guard Thread.isMainThread else { DispatchQueue.main.async { [weak self] in self?.startPolling() }; return }
+        guard call != nil else { return }   // the call already ended before the main thread got here
         poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in self?.checkCall() }
         checkCall()
+    }
+
+    /// The timer belongs to the main thread, so it is also stopped there.
+    private func stopPolling() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { [weak self] in self?.stopPolling() }; return }
+        poll?.invalidate(); poll = nil
     }
 
     private var checking = false
@@ -375,7 +385,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     private func finish(why: String, update: Bool) {
         guard var c = call else { return }
         trace("call ended here: \(why) (was \(c.state), \(c.role))")
-        poll?.invalidate(); poll = nil
+        stopPolling()
         media?.close(); media = nil
         c.state = "ended"
         call = nil
