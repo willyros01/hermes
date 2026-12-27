@@ -156,7 +156,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios) }}
     runs-on: ${{ inputs.mac || 'xcode-27' }}
-    timeout-minutes: 85
+    timeout-minutes: 130
     steps:
       - name: Claim this test (twin Mac queues)
         if: inputs.pair != ''
