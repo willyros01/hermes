@@ -36,6 +36,10 @@ EXPECTED = {
  "purgeDisappearingMessagesV1":"disappearing-purge",
  "claimNotificationLeaseV1":"notification","revokeNotificationLeaseV1":"notification",
 }
+# 1.2.0 (owner 27 Dec): callables the app knows but that go live only when the owner runs the setup script
+# (calls: cal.txt). The app uses them only after that script switches the feature on. Classified, checked like the
+# others once live; not required to be live yet. Move to EXPECTED after the script has run.
+PENDING = {"callIceServersV1":"notification"}
 SERVICE_ACCOUNTS = {
  "recovery":f"fidunio-recovery@{P}.iam.gserviceaccount.com",
  "message-delete":f"fidunio-message-delete@{P}.iam.gserviceaccount.com",
@@ -100,16 +104,18 @@ for path in run("git","ls-files","-z").split("\0"):
     # Some clients pass callable names through wrappers and templates.
     names.update(set(re.findall(r'["\x27]([A-Za-z]\w+V1)["\x27]',source)) & set(EXPECTED))
 # Any previously unknown literal callable must be explicitly classified before release.
-require(names.issubset(EXPECTED),f"unclassified client callable(s): {sorted(names-set(EXPECTED))}")
+require(names.issubset(set(EXPECTED)|set(PENDING)),f"unclassified client callable(s): {sorted(names-set(EXPECTED)-set(PENDING))}")
 listing=json.loads(run("gcloud","functions","list",f"--regions={REGION}","--format=json"))
 require(isinstance(listing,list) and listing,"Cloud Functions listing missing")
 live_names={x["name"].split("/")[-1] for x in listing if "name" in x}
-require(names.issubset(live_names),f"missing live callable(s): {sorted(names-live_names)}")
+require((names-set(PENDING)).issubset(live_names),f"missing live callable(s): {sorted(names-set(PENDING)-live_names)}")
+names={n for n in names if n not in PENDING or n in live_names}
+KIND={**PENDING,**EXPECTED}
 for fn in sorted(names):
     doc=json.loads(run("gcloud","functions","describe",fn,"--gen2",f"--region={REGION}","--format=json"))
     require(doc.get("state")=="ACTIVE",f"{fn} not ACTIVE")
     service=doc.get("serviceConfig") or {}
-    require(service.get("serviceAccountEmail")==SERVICE_ACCOUNTS[EXPECTED[fn]],f"{fn} runtime identity mismatch")
+    require(service.get("serviceAccountEmail")==SERVICE_ACCOUNTS[KIND[fn]],f"{fn} runtime identity mismatch")
     keys=set((service.get("environmentVariables") or {}).keys()) | set((doc.get("buildConfig",{}).get("environmentVariables") or {}).keys())
     require(keys.issubset(ALLOW_ENV),f"{fn} unexpected environment-variable names: {sorted(keys-ALLOW_ENV)}")
     require(doc.get("updateTime") and service.get("revision"),f"{fn} deployment revision evidence unavailable")
