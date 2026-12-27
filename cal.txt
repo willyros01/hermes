@@ -63,7 +63,7 @@ const h=b({alg:"ES256",kid:process.env.KID}),p=b({iss:process.env.TID,iat:Math.f
 const s=crypto.sign("sha256",Buffer.from(h+"."+p),{key:crypto.createPrivateKey(fs.readFileSync(process.env.P8)),dsaEncoding:"ieee-p1363"}).toString("base64url");
 const c=http2.connect("https://api.push.apple.com");c.on("error",e=>{console.log("NOCONNECT "+e.code);process.exit(0);});
 const r=c.request({":method":"POST",":path":"/3/device/"+"0".repeat(64),authorization:"bearer "+h+"."+p+"."+s,"apns-topic":"io.github.willyros01.fidunio.voip","apns-push-type":"voip","apns-priority":"10"});
-let st=0,d="";r.on("error",e=>{console.log("NOCONNECT "+(e.cause?.code||e.code));process.exit(0);});r.on("response",x=>st=x[":status"]);r.on("data",x=>d+=x);r.on("end",()=>{let why="";try{why=JSON.parse(d).reason}catch{}console.log(st+" "+why);c.close();});r.end("{}");
+let st=0,d="";r.on("error",e=>{console.log("NOCONNECT "+(e.cause?.code||e.code));process.exit(0);});r.on("response",x=>st=x[":status"]);r.on("data",x=>d+=x);r.on("end",()=>{let why="";try{why=JSON.parse(d).reason}catch{}console.log(st+" "+why);process.exit(0);});r.end("{}");
 setTimeout(()=>{console.log("TIMEOUT");process.exit(0)},15000);' 2>>"$LOG")"
 echo "Apple answered: $APPLE" >> "$LOG"
 # A made-up phone address is refused as "BadDeviceToken" ONLY when the key itself was accepted.
@@ -159,11 +159,12 @@ say "8/11 Database look-up indexes for calls"
 mkidx(){ gcloud firestore indexes composite create --project "$PROJECT" --collection-group=calls "$@" >>"$LOG" 2>&1 || grep -q "already exists" "$LOG"; }
 mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=state,order=ascending || stop "Index 1 failed."
 mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=conversationId,order=ascending --field-config field-path=createdAt,order=descending || stop "Index 2 failed."
+mkidx --field-config field-path=conversationId,order=ascending --field-config field-path=memberUids,array-config=contains --field-config field-path=createdAt,order=descending || stop "Index 3 failed."
 for i in $(seq 1 60); do
   N="$(gcloud firestore indexes composite list --project "$PROJECT" --format=json 2>/dev/null | jq '[.[]|select(.name|test("/collectionGroups/calls/"))|select(.state=="READY")]|length')"
-  [[ "$N" -ge 2 ]] && break; sleep 10
+  [[ "$N" -ge 3 ]] && break; sleep 10
 done
-[[ "$N" -ge 2 ]] || stop "Indexes not ready after 10 minutes; run cal.txt again later."
+[[ "$N" -ge 3 ]] || stop "Indexes not ready after 10 minutes; run cal.txt again later."
 echo "PASS: indexes ready." | tee -a "$LOG"
 
 say "9/11 Deploy ONLY the calls server task (codebase call)"
