@@ -35,8 +35,24 @@ import {
   setCloudMessageReaction,
   readFidunioFeatures,
   writeMyPresence,
-  nudgeCloudConnection
+  nudgeCloudConnection,
+  getFidunioFirebaseProject,
+  getFirebaseRefreshToken,
+  getCloudAccountE2EEPublicKey,
+  saveCloudCallDevice,
+  deleteCloudCallDevice,
+  listCloudCallKeys,
+  getCloudCallIceServers,
+  createCloudCall,
+  subscribeCloudCall,
+  subscribeCloudCallAnswers,
+  endCloudCall,
+  subscribeCloudConversationCalls
 } from "./firebase.js";
+import * as callAdapter from "./call-platform-adapter.js";
+import {createCallOwner,callLine,CALL_TEXT} from "./call-owner.js";
+import {createCallUi} from "./call-ui.js";
+import {getOrCreateNotificationInstallationId} from "./notification-registration.js";
 import {encodeEditMessage,parseEditMessage,projectEditedMessages,visibleEditText} from "./message-edit-policy.js";
 import {createPresenceOwner,presenceIsOnline} from "./presence-owner.js";
 import {
@@ -51,7 +67,7 @@ import { mountNewMessageRecipientPicker } from "./new-message-owner.js";
 import { mountSettingsLifecycle,startNotificationRegistrationMaintenance,stopNotificationRegistrationMaintenance,removeNotificationRegistrationForSignOut,renewWebNotificationLease,thisDeviceNotificationState,turnOnThisDeviceNotifications } from "./settings-lifecycle.js";
 import { openNotificationSettings } from "./help-platform-adapter.js";
 import {assertMessageSafety} from "./message-safety-policy.js";
-import { bindAuthenticatedAccountE2EE, getAccountE2EELifecycleState, resetAccountE2EEForSignOut } from "./e2ee-account-runtime.js";
+import { bindAuthenticatedAccountE2EE, getAccountE2EELifecycleState, resetAccountE2EEForSignOut, getAccountE2EERuntimeIdentity } from "./e2ee-account-runtime.js";
 import { prepareAccountDirectMessage,decryptAccountDirectMessage } from "./e2ee-account-message-runtime.js";
 import { mountSixDigitPinInput } from "./pin-input.js";
 import {awaitBoundedLocalPinVerification} from "./local-pin-verification-boundary.js";
@@ -86,7 +102,7 @@ import {isNativeIOSRuntime} from "./platform-runtime.js";
 import {installBackGesture} from "./back-platform-adapter.js";
 import {subscribePlatformBackgroundMessages} from "./background-platform-adapter.js";
 /* Features from the database and the "online" mark (owner, 23 Dec) — declared before anything can draw. */
-const FEATURES_OFF=Object.freeze({messageEdit:true,presence:false,editWindowMinutes:0});
+const FEATURES_OFF=Object.freeze({messageEdit:true,presence:false,editWindowMinutes:0,calls:false});
 let fidunioFeatures={...FEATURES_OFF};
 let peerProfiles={};
 let presenceShownKey="";
@@ -296,6 +312,7 @@ function unlockLocalApp(){
   void requestAppActivation("unlock");
   helpOwner.afterUnlock();
   void presenceOwner.visibilityChanged();
+  scheduleCallSync();
 }
 function setUnlockTransitionStatus(message){
   const button=document.querySelector("#localPinUnlockBtn")||document.querySelector("#deviceUnlockBtn");
@@ -972,6 +989,7 @@ async function loadFidunioFeatures(uid,still=()=>true){
   const next=await readFidunioFeatures();
   if(!still())return;
   fidunioFeatures=next;
+  if(next.calls)scheduleCallSync();
   if(next.presence)await presenceOwner.start(uid);else if(presenceOwner.enabled)await presenceOwner.stop();
   presenceShownKey="";refreshPeerMarks();
 }
@@ -1543,6 +1561,76 @@ const helpOwner=createHelpOwner({app,render,navigate:route=>{state.route=route;r
   notify:{status:()=>firebaseUser?.uid?thisDeviceNotificationState(firebaseUser.uid):Promise.resolve(null),
     turnOn:()=>firebaseUser?.uid?turnOnThisDeviceNotifications(firebaseUser.uid):Promise.resolve(false),openSettings:openNotificationSettings},
   chat:{sendDirect:sendHelpText,sendGroup:sendHelpGroupText,ensureGroup:ensureHelpGroup,findGroup:findHelpGroup,watch:watchHelpConversation,messages:id=>projectEditedMessages(state.messages[String(id)]||[]),retry:()=>flushQueuedAfterAuthoritativeReconcile({notifyUser:false})}});
+/* ---- FIDUNIO voice calls (CALLS-PLAN.md, owner-approved 26 Dec 2026) ----
+ * The calls part is shown only while the owner's "calls" switch is on (system/features). Answering runs in the
+ * native call part (works with the app closed / phone locked); this app part registers the device and starts calls. */
+const callUi=createCallUi({onEnded:()=>{if(state.route==="chat")render({background:true});}});
+async function androidPushToken(){try{const r=await globalThis.Capacitor?.Plugins?.FirebaseMessaging?.getToken?.();return String(r?.token||"");}catch{return "";}}
+const callOwner=createCallOwner({
+  getUid:()=>firebaseUser?.uid||"",
+  getAccountPrivateKey:()=>{const id=getAccountE2EERuntimeIdentity();return id&&id.uid===firebaseUser?.uid?id.privateKey:null;},
+  getInstallationId:()=>getOrCreateNotificationInstallationId(),
+  getProject:()=>getFidunioFirebaseProject(),
+  getRefreshToken:()=>getFirebaseRefreshToken(),
+  getPublicKey:uid=>getCloudAccountE2EEPublicKey(uid),
+  listCallKeys:uid=>listCloudCallKeys(uid),
+  saveCallDevice:x=>saveCloudCallDevice(x),
+  getIceServers:id=>getCloudCallIceServers(id),
+  createCall:x=>createCloudCall(x),
+  subscribeCall:(id,on,err)=>subscribeCloudCall(id,on,err),
+  subscribeAnswers:(id,on,err)=>subscribeCloudCallAnswers(id,on,err),
+  endCall:(id,why)=>endCloudCall(id,why),
+  getAndroidPushToken:androidPushToken,
+  adapter:callAdapter,
+  log:(...a)=>console.info("FIDUNIO calls:",...a)
+});
+let callSyncTimer=null;
+function scheduleCallSync(delayMs=1500){
+  clearTimeout(callSyncTimer);
+  callSyncTimer=setTimeout(()=>{
+    if(!state.unlocked||!firebaseUser||!fidunioFeatures.calls||!callAdapter.callsAvailable())return;
+    const peers=[...new Set(state.conversations.filter(c=>c?.cloud&&c.type!=="group"&&c.peerUid).map(c=>String(c.peerUid)))].map(uid=>({uid}));
+    callOwner.syncDevice({peers}).catch(e=>console.info("FIDUNIO calls: device not registered yet",e?.message||e));
+  },delayMs);
+}
+void callUi.start();
+void callAdapter.onCallEvent("voipToken",()=>{callOwner.noteVoipToken();scheduleCallSync(500);});
+async function startCallFromChat(c){
+  if(!callAdapter.callsAvailable())return alert(CALL_TEXT.web);
+  if(!fidunioFeatures.calls)return alert(CALL_TEXT.off);
+  const btn=document.querySelector("#callBtn");if(btn)btn.disabled=true;
+  try{
+    const r=await callOwner.startCall({conversationId:String(c.id),peerUid:String(c.peerUid),peerName:String(c.name||"")});
+    if(!r.ok)alert(r.message);
+    else if(!callAdapter.nativeCallScreen())callUi.showOutgoing({callId:r.callId,peerName:c.name,conversationId:c.id});
+  }catch(e){alert(CALL_TEXT.failed);}
+  finally{if(btn)btn.disabled=false;}
+}
+/* The chat's call lines ("Missed call", "Call, 5 min"), merged into the messages by time. */
+const callLinesByConversation=new Map();
+let callLinesWatch={id:"",stop:()=>{}};
+function watchCallLines(c){
+  const id=c&&c.cloud&&c.type!=="group"&&fidunioFeatures.calls?String(c.id):"";
+  if(callLinesWatch.id===id)return;
+  try{callLinesWatch.stop();}catch{}
+  callLinesWatch={id,stop:()=>{}};
+  if(!id)return;
+  callLinesWatch.stop=subscribeCloudConversationCalls(id,rows=>{callLinesByConversation.set(id,rows);if(state.route==="chat"&&String(state.selectedId)===id)render({background:true});},()=>{});
+}
+function callTimeMs(x){const t=x?.createdAt;return typeof t?.toMillis==="function"?t.toMillis():(t instanceof Date?t.getTime():(typeof t==="number"?t:0));}
+function mergeCallLines(list,c){
+  const calls=(callLinesByConversation.get(String(c?.id))||[]).filter(x=>callTimeMs(x)>0);
+  if(!calls.length)return list;
+  const out=[...list];
+  for(const call of calls.sort((a,b)=>callTimeMs(a)-callTimeMs(b))){
+    const t=callTimeMs(call);
+    const line={id:"call-"+call.id,callLine:callLine(call,firebaseUser?.uid),createdAt:new Date(t)};
+    const at=out.findIndex(m=>{const mt=m?.createdAt instanceof Date?m.createdAt.getTime():(typeof m?.createdAt?.toMillis==="function"?m.createdAt.toMillis():0);return mt>t;});
+    if(at<0)out.push(line);else out.splice(at,0,line);
+  }
+  return out;
+}
+
 /*
  * Start-up serialization (owner guideline, 25 Nov 2026): every sign-in / sign-out report from Firebase is
  * handled in ONE place, one report at a time, and each step is started once and waited for before the next.
@@ -1592,6 +1680,7 @@ async function handleSignedIn(user,generation){
 }
 async function handleSignedOut(){
   helpOwner.stop();
+  try{callLinesWatch.stop();}catch{}callLinesWatch={id:"",stop:()=>{}};callLinesByConversation.clear();
   await presenceOwner.stop().catch(()=>{});
   fidunioFeatures={...FEATURES_OFF};peerProfiles={};presenceShownKey="";
   stopNotificationRegistrationMaintenance();
@@ -1688,6 +1777,7 @@ function icon2d(name,size=22){
     groups:`<svg ${common}><circle cx="9" cy="9" r="3" fill="currentColor"/><circle cx="16.5" cy="10" r="2.4" fill="currentColor" opacity=".72"/><path d="M3.5 19c.8-3.3 2.8-5 5.5-5s4.7 1.7 5.5 5" fill="currentColor" opacity=".18"/><path d="M13 18.5c.6-2.5 2-3.8 4.2-3.8 1.6 0 2.9.8 3.8 2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`,
     contacts:`<svg ${common}><circle cx="12" cy="8.5" r="3.5" fill="currentColor"/><path d="M5 20c1-4 3.3-6 7-6s6 2 7 6" fill="currentColor" opacity=".2"/></svg>`,
     back:`<svg ${common}><rect x="3" y="3" width="18" height="18" rx="6" fill="currentColor" opacity=".1"/><path d="m13.5 7-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    phone:`<svg ${common}><rect x="3" y="3" width="18" height="18" rx="6" fill="currentColor" opacity=".12"/><path d="M8.6 5.5c.4-.3 1-.2 1.3.2l1.4 2.1c.3.4.2 1-.1 1.3l-.9.9a8.6 8.6 0 0 0 3.7 3.7l.9-.9c.3-.3.9-.4 1.3-.1l2.1 1.4c.4.3.5.9.2 1.3l-.9 1.2c-.5.7-1.4 1-2.2.7a13 13 0 0 1-7.7-7.7c-.3-.8 0-1.7.7-2.2l1.2-.9Z" fill="currentColor"/></svg>`,
     send:`<svg ${common}><path d="M4 5.5 20 12 4 18.5l2.4-5.2L14 12l-7.6-1.3L4 5.5Z" fill="currentColor" opacity=".18"/><path d="M5 6.5 19 12 5 17.5l1.9-4.2L14 12l-7.1-1.3L5 6.5Z" fill="currentColor"/></svg>`
   };
   return icons[name]||"";
@@ -1708,7 +1798,7 @@ function mainSignOutMarkup(){
 }
 /* Cancel on the protected-account PIN box just closes it: no extra pop-up. */
 function signOutWasCancelled(err){return err?.message==="Sign Out needs this account's PIN.";}
-async function signOutWithNotificationCleanup(){if(!(await helpOwner.allowSignOut()))throw new Error("Sign Out needs this account's PIN.");const user=getFirebaseUser();if(user?.uid)await removeNotificationRegistrationForSignOut(user.uid);await helpOwner.leaveReach();await signOutFidunio();}
+async function signOutWithNotificationCleanup(){if(!(await helpOwner.allowSignOut()))throw new Error("Sign Out needs this account's PIN.");const user=getFirebaseUser();if(user?.uid)await removeNotificationRegistrationForSignOut(user.uid);await helpOwner.leaveReach();/* Calls: a signed-out device never rings — remove its registration, call key and saved sign-in. */try{await deleteCloudCallDevice(getOrCreateNotificationInstallationId());}catch{}await callAdapter.signOutCalls();await signOutFidunio();}
 function bindMainSignOut(){
   const btn=document.querySelector("#fidunioMainSignOutBtn");
   if(!btn)return;
@@ -2219,6 +2309,7 @@ function renderChat(){
           <strong id="activeChatName">${esc(c.name)}</strong>
           ${chatHeaderStatusMarkup(c)}
         </div>
+        ${(fidunioFeatures.calls&&c?.cloud&&!isGroup(c)&&c.peerUid&&!blockedByMe)?`<button class="icon-btn icon-2d" id="callBtn" aria-label="Call ${esc(c.name)}">${icon2d("phone",23)}</button>`:""}
         ${(isGroup(c)||c?.cloud)?`<button class="icon-btn icon-2d" id="infoBtn" aria-label="Info">${icon2d("info",23)}</button>`:`<span class="topbar-spacer"></span>`}
         ${isWideLayout()?"":mainSignOutMarkup()}
       </header>
@@ -2252,6 +2343,8 @@ function renderChat(){
     app.innerHTML=`<main class="app-shell">${chatMarkup}</main>`;
   }
   bindMainSignOut();
+  const callBtn=document.querySelector("#callBtn");if(callBtn)callBtn.onclick=()=>void startCallFromChat(c);
+  watchCallLines(c);
   document.querySelector("#backBtn").onclick=()=>{state.route="messages";render()};
   const infoBtn=document.querySelector("#infoBtn");
   if(infoBtn)infoBtn.onclick=async()=>{
@@ -2352,10 +2445,11 @@ function messageDisplayTime(m){
 function renderConversationMessages(msgs,c){
   let priorDay="";
   /* Edit message (1.1.90): each original shows its latest edit; edit messages that found their original are hidden. */
-  return projectEditedMessages(msgs).map(m=>{
+  return mergeCallLines(projectEditedMessages(msgs),c).map(m=>{
     const day=m?.system?"":messageDayKey(m?.createdAt);
     const separator=day&&day!==priorDay?`<div class="chat-date-separator"><span>${esc(messageDayLabel(m.createdAt))}</span></div>`:"";
     if(day)priorDay=day;
+    if(m?.callLine)return separator+`<div class="chat-date-separator call-line" data-call-line="${esc(m.id)}"><span>${icon2d("phone",18)} ${esc(m.callLine)} · ${esc(m.createdAt.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}</span></div>`;
     return separator+renderBubble(m,c);
   }).join("");
 }
