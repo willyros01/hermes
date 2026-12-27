@@ -23,6 +23,8 @@ export async function runCallChecks(x){
   const callState=async()=>((await status())?.call?.state)||'idle';
   const waitState=async(want,ms)=>{const end=Date.now()+ms;let s='';while(Date.now()<end){s=await callState();if(want.includes(s))return s;await sleep(500);}return s;};
   const appCounts=()=>plugin('counters').catch(()=>({}));
+  /* The call part's own short step log (shown when a call check differs). */
+  const steps=async()=>{const t=(await status())?.trace;return Array.isArray(t)&&t.length?' | call part log: '+JSON.stringify(t.slice(-8)):'';};
   const callDoc=id=>admin(async db=>{const s=await fsx.getDoc(fsx.doc(db,'calls',id));return s.exists()?s.data():null;});
   const chatText=()=>js('document.querySelector("#chatArea")?.innerText||""');
   const popupsHook=()=>js('(()=>{window.__probePopups=[];window.alert=m=>window.__probePopups.push(String(m));return true})()');
@@ -65,7 +67,7 @@ export async function runCallChecks(x){
     const app=await appCounts(),b=bob.counts();
     const timer=android?androidScreenHas('Hang up'):/^\d+:\d\d$/.test((await js('document.querySelector("#fidunioCallStatus")?.textContent||""')).trim());
     const s2=await shot('call-out-talking');
-    if(android)await androidTapText('Hang up');else await tapSel('button[data-call="hang"]');
+    if(android)await androidTapText('Hang up');else await tapSel('button[data-call="hang"]').catch(e=>log('  Hang up: '+e.message));
     const ended=r.callId?await until(async()=>(await callDoc(r.callId))?.state==='ended','call ended on the server',15000).then(()=>true,()=>false):false;
     const idle=await waitState(['idle'],10000);
     bob.stop();
@@ -73,7 +75,7 @@ export async function runCallChecks(x){
     const line=await until(async()=>/Outgoing call, \d+ min/.test(await chatText()),'call line',15000).then(()=>true,()=>false);
     const pops=await popups();const s3=await shot('call-out-done');
     const ok=calling&&r.connected&&active==='active'&&Number(app.bytesReceived||0)>0&&b.received>0&&timer&&ended&&idle==='idle'&&line&&!pops.length;
-    return{ok,observed:`"Calling…" shown: ${calling}; Bob's phone connected: ${r.connected}; Alice's phone in the call: ${active}; sound Bob→Alice: ${app.bytesReceived||0} bytes; sound Alice→Bob: ${b.received} packets; call timer shown: ${timer}; ended on the server after Hang up: ${ended}; phone back to idle: ${idle}; chat shows "Outgoing call": ${line}; pop-ups: ${pops.length?JSON.stringify(pops):'none'}`,shots:[s1,s2,s3]};
+    const lg1=ok?'':await steps();return{ok,observed:lg1+`"Calling…" shown: ${calling}; Bob's phone connected: ${r.connected}; Alice's phone in the call: ${active}; sound Bob→Alice: ${app.bytesReceived||0} bytes; sound Alice→Bob: ${b.received} packets; call timer shown: ${timer}; ended on the server after Hang up: ${ended}; phone back to idle: ${idle}; chat shows "Outgoing call": ${line}; pop-ups: ${pops.length?JSON.stringify(pops):'none'}`,shots:[s1,s2,s3]};
   });
 
   await check('CALL-IN','Bob calls Alice; her phone rings; she answers; Bob talks for 3 seconds, then hangs up','her phone rings with Bob\'s name; after Answer the call connects with sound both ways; when Bob hangs up her phone ends the call; the chat shows the call',async()=>{
@@ -94,7 +96,7 @@ export async function runCallChecks(x){
     const line=await until(async()=>/(^|\n)\s*\S*\s*Call, \d+ min/.test(await chatText())||/Call, \d+ min/.test(await chatText()),'call line',15000).then(()=>true,()=>false);
     const s3=await shot('call-in-done');
     const ok=ringing==='ringing'&&named&&r.connected&&active==='active'&&Number(app.bytesReceived||0)>0&&b.received>0&&idle==='idle'&&line;
-    return{ok,observed:`rang: ${ringing}; Bob's name shown: ${named}; answered and connected on Bob's side: ${r.connected}; Alice's phone in the call: ${active}; sound Bob→Alice: ${app.bytesReceived||0} bytes; sound Alice→Bob: ${b.received} packets; ended when Bob hung up: ${idle}; chat shows the call: ${line}`,shots:[s1,s2,s3]};
+    const lg2=ok?'':await steps();return{ok,observed:lg2+`rang: ${ringing}; Bob's name shown: ${named}; answered and connected on Bob's side: ${r.connected}; Alice's phone in the call: ${active}; sound Bob→Alice: ${app.bytesReceived||0} bytes; sound Alice→Bob: ${b.received} packets; ended when Bob hung up: ${idle}; chat shows the call: ${line}`,shots:[s1,s2,s3]};
   });
 
   await check('CALL-DECLINE','Bob calls; Alice taps Decline','Bob\'s phone is told "declined" (server); her phone stops ringing',async()=>{
@@ -107,7 +109,7 @@ export async function runCallChecks(x){
     const idle=await waitState(['idle'],10000);bob.stop();
     if(android)await bringBack();
     const s=await shot('call-declined');
-    return{ok:ringing==='ringing'&&doc?.endReason==='declined'&&idle==='idle',observed:`rang: ${ringing}; server says: ${doc?.state}/${doc?.endReason}; her phone: ${idle}`,shots:[s]};
+    const okd=ringing==='ringing'&&doc?.endReason==='declined'&&idle==='idle';const lg3=okd?'':await steps();return{ok:okd,observed:lg3+`rang: ${ringing}; server says: ${doc?.state}/${doc?.endReason}; her phone: ${idle}`,shots:[s]};
   });
 
   await check('CALL-MISSED','Bob calls and gives up after 8 seconds (nobody answers)','her phone stops ringing by itself; the chat shows "Missed call"',async()=>{
@@ -120,7 +122,7 @@ export async function runCallChecks(x){
     if(android)await bringBack();else await openChat();
     const line=await until(async()=>/Missed call/.test(await chatText()),'Missed call line',15000).then(()=>true,()=>false);
     const s=await shot('call-missed');
-    return{ok:ringing==='ringing'&&idle==='idle'&&line,observed:`rang: ${ringing}; stopped by itself: ${idle}; "Missed call" in the chat: ${line}`,shots:[s]};
+    const okm=ringing==='ringing'&&idle==='idle'&&line;const lg4=okm?'':await steps();return{ok:okm,observed:lg4+`rang: ${ringing}; stopped by itself: ${idle}; "Missed call" in the chat: ${line}`,shots:[s]};
   });
 
   await check('CALL-NOT-READY','Bob\'s phone is on an older FIDUNIO (no call key), then on the new one but not opened since (no vouch); Alice taps call each time','plain words: "Simulator Bob needs to update FIDUNIO to take calls." then "… needs to open FIDUNIO once to take calls."; no call is made',async()=>{
