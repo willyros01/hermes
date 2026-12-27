@@ -319,8 +319,24 @@ function setUnlockTransitionStatus(message){
   if(button)button.textContent=String(message||"Opening FIDUNIO…");
 }
 
+/* iPadOS/iOS can close this storage while FIDUNIO is in the background ("The database connection is
+ * closing"; seen on iPad minis, 27 Dec 2026). A closed connection is never used again: it is checked each
+ * time it is handed out and, if closed, a fresh one is opened (the save then goes ahead as normal). */
+function connectionUsable(db){
+  try{db.transaction("meta","readonly");return true;}
+  catch(err){return false;}
+}
 function openDb(){
-  if(dbPromise) return dbPromise;
+  if(dbPromise){
+    const current=dbPromise;
+    return current.then(db=>{
+      if(connectionUsable(db))return db;
+      if(dbPromise===current)dbPromise=null;
+      try{db.close();}catch{}
+      console.warn("FIDUNIO local storage was closed by the system; opening it again");
+      return openDb();
+    },err=>{if(dbPromise===current)dbPromise=null;throw err;});
+  }
   dbPromise = new Promise((resolve,reject)=>{
     const req=indexedDB.open(DB_NAME,DB_VERSION);
     req.onupgradeneeded=()=>{
@@ -329,11 +345,18 @@ function openDb(){
       if(!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox",{keyPath:"id"});
       if(!db.objectStoreNames.contains("history")) db.createObjectStore("history");
     };
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result,mine=dbPromise;
+      db.onclose=()=>{if(dbPromise===mine)dbPromise=null;};
+      db.onversionchange=()=>{try{db.close();}catch{}if(dbPromise===mine)dbPromise=null;};
+      resolve(db);
+    };
+    req.onerror=()=>{dbPromise=null;reject(req.error);};
   });
   return dbPromise;
 }
+/* Simulator check only: closes the storage the way iPadOS does, so the check can prove FIDUNIO recovers. */
+globalThis.__fidunioCloseLocalStorageForTest=async()=>{const db=await openDb();db.close();return true;};
 function idbRequest(req){
   return new Promise((resolve,reject)=>{
     req.onsuccess=()=>resolve(req.result);
