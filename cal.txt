@@ -73,6 +73,8 @@ echo "PASS: Apple key OK." | tee -a "$LOG"
 say "3/11 Cloudflare free relay key"
 echo "Paste the Cloudflare access pass (API token), then press Enter (it will not show):"
 read -rs CF_TOKEN; echo
+# Keep only the characters a Cloudflare token can have (a stray "›" or space from pasting is dropped).
+CF_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -cd 'A-Za-z0-9_-')"
 [[ ${#CF_TOKEN} -ge 30 ]] || stop "That access pass looks too short."
 # The script finds your Cloudflare Account ID itself; it asks only if Cloudflare does not tell it.
 ACCTS="$(curl -sS "https://api.cloudflare.com/client/v4/accounts" -H "Authorization: Bearer $CF_TOKEN")"
@@ -83,6 +85,7 @@ if [[ "$CF_COUNT" == "1" ]]; then
 else
   echo "Cloudflare did not say which account. Paste your Cloudflare Account ID, then press Enter:"
   read -r CF_ACCOUNT
+  CF_ACCOUNT="$(printf '%s' "$CF_ACCOUNT" | tr -cd '0-9a-f')"
 fi
 [[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
 MADE="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/calls/turn_keys" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d '{"name":"fidunio-calls"}')"
