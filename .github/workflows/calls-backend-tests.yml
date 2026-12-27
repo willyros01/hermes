@@ -22,15 +22,18 @@ jobs:
           java-version: '21'
       - name: Calls server logic
         run: node functions-call/call-core.test.mjs
+      - name: Relay 900 GB stop (logic)
+        run: node functions-call/call-meter.test.mjs
       - name: Calls server task installs and loads
         run: |
           npm --prefix functions-call ci --ignore-scripts --no-audit --no-fund
           node --input-type=module -e "const m=await import('./functions-call/index.mjs');for(const n of ['callCreatedV1','callUpdatedV1','callIceServersV1'])if(typeof m[n]!=='function')throw new Error('missing '+n);console.log('PASS: calls server task loads')"
-      - name: Calls and HELP rules on the Firestore emulator
+      - name: Calls and HELP rules, and the relay stop, on the Firestore emulator
         run: |
           set -Eeuo pipefail
           npm ci --no-audit --no-fund
           ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-call-rules "node firestore-call.rules.test.mjs"
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-meter "node functions-call/call-meter.emulator.test.mjs"
           HELP_RULES=firestore.rules ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-fidunio-help-rules "node firestore-help.rules.test.mjs"
 
   crypto:
