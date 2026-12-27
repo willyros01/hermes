@@ -977,8 +977,12 @@ function loadFidunioFeaturesSerial(uid){const run=()=>loadFidunioFeatures(uid,()
 async function loadFidunioFeatures(uid,still=()=>true){
   const next=await readFidunioFeatures();
   if(!still())return;
+  const callsChanged=!!fidunioFeatures.calls!==!!next.calls;
   fidunioFeatures=next;
   if(next.calls)scheduleCallSync();
+  /* Calls (27 Dec): the switch can arrive after a chat is already on screen (it is read last at start-up);
+   * draw the screen again so the call button and call lines follow the switch. */
+  if(callsChanged&&state.unlocked&&state.route==="chat")render();
   if(next.presence)await presenceOwner.start(uid);else if(presenceOwner.enabled)await presenceOwner.stop();
   presenceShownKey="";refreshPeerMarks();
 }
