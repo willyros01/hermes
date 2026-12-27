@@ -1,13 +1,13 @@
 {
- "rawTop": 778,
- "rawBottom": 830,
+ "rawTop": 382,
+ "rawBottom": 434,
  "left": 64,
  "width": 268,
- "offsetTop": 0,
- "scrollY": 160,
- "boxTop": 778,
- "boxBottom": 830,
- "visibleHeight": 874,
- "pageHeight": 874,
- "focused": ""
+ "offsetTop": 396,
+ "scrollY": 556,
+ "boxTop": -14,
+ "boxBottom": 38,
+ "visibleHeight": 478,
+ "pageHeight": 478,
+ "focused": "messageBox"
 }
