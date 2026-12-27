@@ -34,7 +34,7 @@ public class FidunioCallPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func getStatus(_ call: CAPPluginCall) {
         call.resolve(["platform": "ios", "voipToken": center.voipToken, "hasCallKey": CallCrypto.hasDeviceKey(),
-                      "signedIn": CallStore.loadAuth() != nil, "call": center.snapshot()])
+                      "signedIn": CallStore.loadAuth() != nil, "call": center.snapshot(), "trace": center.traceLines])
     }
 
     /// Saved at every unlock: lets the call part answer while the screens are closed. Returns this device's call key (public half).
