@@ -67,7 +67,7 @@ export async function runCallChecks(x){
     const app=await appCounts(),b=bob.counts();
     const timer=android?androidScreenHas('Hang up'):/^\d+:\d\d$/.test((await js('document.querySelector("#fidunioCallStatus")?.textContent||""')).trim());
     const s2=await shot('call-out-talking');
-    if(android)await androidTapText('Hang up');else await tapSel('button[data-call="hang"]').catch(e=>log('  Hang up: '+e.message));
+    if(android)await androidTapText('Hang up');else await tapSel('#fidunioCallHang').catch(e=>log('  Hang up: '+e.message));
     const ended=r.callId?await until(async()=>(await callDoc(r.callId))?.state==='ended','call ended on the server',15000).then(()=>true,()=>false):false;
     const idle=await waitState(['idle'],10000);
     bob.stop();
