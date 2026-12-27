@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# FIDUNIO voice calls — ONE-TIME SET-UP (CALLS-PLAN.md, owner-approved 26 Dec 2026)
+#
+# RUN FROM YOUR MAC'S CLOUD SHELL (you will paste the Cloudflare pass):   bash cal.txt
+# Before running: upload these two files to Cloud Shell (Upload button): cal.txt and AuthKey_UF7A77Q2QM.p8
+#
+# What it does:
+# - switches to fidunio-fef13 and checks the project number
+# - checks the Apple push key with ONE harmless request to Apple ("Apple key OK")
+# - asks for your Cloudflare account ID and access pass (API token), makes the free relay key and tests it
+# - saves the live database rules and STOPS unless they exactly match FIDUNIO main
+# - downloads the tested calls code, checks it is exactly the tested version, tests the rules on the emulator
+# - writes a rollback script BEFORE changing anything
+# - stores the Apple key and relay key as Firebase secrets (never in the app or on GitHub)
+# - adds the two database look-up indexes calls need
+# - deploys ONLY the new calls server task (codebase "call"); nothing else is touched
+# - deploys the database rules (calls added), checks they are live
+# - switches calls on (system/features: calls) — the Online mark switch stays as it is
+#
+# It does NOT change other functions, HELP, Storage, IAM, App Check, messages or user data.
+# Expected output at the end: a SUMMARY box with "SUCCESS". Takes about 10 minutes.
+set -euo pipefail
+
+PROJECT="fidunio-fef13"
+PROJECT_NUMBER_EXPECTED="130339622893"
+TEAM_ID="VXMLKHF72B"
+APNS_KEY_ID="UF7A77Q2QM"
+P8="$HOME/AuthKey_${APNS_KEY_ID}.p8"
+MAIN_SHA="9a5112a6c6544a0945d4e679f96a50c44b673b00"
+CALLS_SHA="b26481a39014c98fe9492fce789ff641c5b7d4fe"
+RULES_SHA256="16af95e51ecd160abef29dec63ae7583f942efff99beada383a7e08a1c406a60"
+REPO="willyros01/hermes"
+RULES_API="https://firebaserules.googleapis.com/v1"
+FS_API="https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents"
+LOG="$HOME/cal.log"
+: > "$LOG"
+
+say(){ printf '\n==== %s ====\n' "$*" | tee -a "$LOG"; }
+stop(){ echo "STOP: $*" | tee -a "$LOG" >&2; printf '\n############ SUMMARY ############\nFAILED: %s\nNothing after this step was changed.\nFull log: ~/cal.log\n#################################\n' "$*"; exit 1; }
+for cmd in gcloud curl jq python3 tar npm cmp node sha256sum; do command -v "$cmd" >/dev/null 2>&1 || stop "$cmd is required"; done
+
+say "1/11 FIDUNIO project safety switch"
+gcloud config set project "$PROJECT" >/dev/null 2>&1
+ACTIVE="$(gcloud config get-value project 2>/dev/null)"
+NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+[[ "$ACTIVE" == "$PROJECT" ]] || stop "Project switch failed; active project is '$ACTIVE'."
+[[ "$NUMBER" == "$PROJECT_NUMBER_EXPECTED" ]] || stop "Wrong project number '$NUMBER'."
+echo "PASS: project $PROJECT ($NUMBER)." | tee -a "$LOG"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+BACKUP_DIR="$HOME/cal-backup"
+rm -rf "$BACKUP_DIR"; mkdir -p "$BACKUP_DIR"
+WORK="$(mktemp -d)"; chmod 700 "$WORK"
+trap 'rm -rf "$WORK"' EXIT
+
+say "2/11 Apple push key (one harmless test request to Apple)"
+[[ -f "$P8" ]] || stop "Upload AuthKey_${APNS_KEY_ID}.p8 to Cloud Shell first (its name must not change)."
+grep -q "BEGIN PRIVATE KEY" "$P8" || stop "AuthKey_${APNS_KEY_ID}.p8 is not an Apple key file."
+APPLE="$(P8="$P8" KID="$APNS_KEY_ID" TID="$TEAM_ID" node --input-type=module -e '
+import fs from "node:fs";import crypto from "node:crypto";import http2 from "node:http2";
+const b=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
+const h=b({alg:"ES256",kid:process.env.KID}),p=b({iss:process.env.TID,iat:Math.floor(Date.now()/1000)});
+const s=crypto.sign("sha256",Buffer.from(h+"."+p),{key:crypto.createPrivateKey(fs.readFileSync(process.env.P8)),dsaEncoding:"ieee-p1363"}).toString("base64url");
+const c=http2.connect("https://api.push.apple.com");c.on("error",e=>{console.log("NOCONNECT "+e.code);process.exit(0);});
+const r=c.request({":method":"POST",":path":"/3/device/"+"0".repeat(64),authorization:"bearer "+h+"."+p+"."+s,"apns-topic":"io.github.willyros01.fidunio.voip","apns-push-type":"voip","apns-priority":"10"});
+let st=0,d="";r.on("error",e=>{console.log("NOCONNECT "+(e.cause?.code||e.code));process.exit(0);});r.on("response",x=>st=x[":status"]);r.on("data",x=>d+=x);r.on("end",()=>{let why="";try{why=JSON.parse(d).reason}catch{}console.log(st+" "+why);c.close();});r.end("{}");
+setTimeout(()=>{console.log("TIMEOUT");process.exit(0)},15000);' 2>>"$LOG")"
+echo "Apple answered: $APPLE" >> "$LOG"
+# A made-up phone address is refused as "BadDeviceToken" ONLY when the key itself was accepted.
+[[ "$APPLE" == "400 BadDeviceToken" ]] || stop "Apple did not accept the key (answer: $APPLE). Tell Claude this answer."
+echo "PASS: Apple key OK." | tee -a "$LOG"
+
+say "3/11 Cloudflare free relay key"
+echo "Paste your Cloudflare Account ID, then press Enter:"
+read -r CF_ACCOUNT
+[[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
+echo "Paste the Cloudflare access pass (API token), then press Enter (it will not show):"
+read -rs CF_TOKEN; echo
+[[ ${#CF_TOKEN} -ge 30 ]] || stop "That access pass looks too short."
+MADE="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/calls/turn_keys" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d '{"name":"fidunio-calls"}')"
+CF_KEY_ID="$(jq -r '.result.uid // empty' <<<"$MADE")"
+CF_KEY_TOKEN="$(jq -r '.result.key // empty' <<<"$MADE")"
+unset CF_TOKEN
+[[ -n "$CF_KEY_ID" && -n "$CF_KEY_TOKEN" ]] || stop "Cloudflare refused: $(jq -c '.errors' <<<"$MADE" 2>/dev/null | cut -c1-160)"
+TURN="$(curl -sS -X POST "https://rtc.live.cloudflare.com/v1/turn/keys/$CF_KEY_ID/credentials/generate-ice-servers" -H "Authorization: Bearer $CF_KEY_TOKEN" -H "Content-Type: application/json" -d '{"ttl":600}')"
+jq -e '.iceServers|tostring|test("turn:")' <<<"$TURN" >/dev/null || stop "The new relay key did not work: $(cut -c1-160 <<<"$TURN")"
+echo "PASS: relay key made and tested ($CF_KEY_ID)." | tee -a "$LOG"
+
+live_rules(){ # $1 = output file
+  local token rs
+  token="$(gcloud auth print-access-token)"
+  rs="$(curl -fsS -H "Authorization: Bearer $token" "$RULES_API/projects/$PROJECT/releases/cloud.firestore" | jq -r '.rulesetName // empty')"
+  [[ "$rs" == projects/*/rulesets/* ]] || stop "Could not read the live database rules."
+  curl -fsS -H "Authorization: Bearer $token" "$RULES_API/$rs" | python3 -c '
+import json,sys
+f=json.load(sys.stdin).get("source",{}).get("files",[])
+if len(f)!=1: raise SystemExit("STOP: expected one live rules file, found %d"%len(f))
+sys.stdout.write(f[0]["content"])' > "$1"
+}
+calls_switch(){ # $1=true|false — changes ONLY the "calls" field of system/features
+  local token
+  token="$(gcloud auth print-access-token)"
+  curl -fsS -X PATCH -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+    "$FS_API/system/features?updateMask.fieldPaths=calls" -d "{\"fields\":{\"calls\":{\"booleanValue\":$1}}}" >/dev/null
+}
+
+say "4/11 Save the live database rules; they must equal FIDUNIO main"
+live_rules "$BACKUP_DIR/firestore-before.rules"
+curl --retry 3 -fsSL "https://raw.githubusercontent.com/$REPO/$MAIN_SHA/firestore.rules" -o "$WORK/main.rules"
+cmp -s "$BACKUP_DIR/firestore-before.rules" "$WORK/main.rules" || stop "Live rules are not the expected FIDUNIO main rules."
+echo "PASS: live rules exactly match FIDUNIO main." | tee -a "$LOG"
+
+say "5/11 Download the tested calls code; test the rules on the emulator (no live data)"
+curl --retry 3 -fsSL "https://github.com/$REPO/archive/$CALLS_SHA.tar.gz" -o "$WORK/repo.tgz"
+tar -xzf "$WORK/repo.tgz" -C "$WORK"
+ROOT="$WORK/hermes-$CALLS_SHA"
+[[ -d "$ROOT/functions-call" ]] || stop "Calls code did not unpack."
+[[ "$(sha256sum "$ROOT/firestore.rules" | cut -c1-64)" == "$RULES_SHA256" ]] || stop "Downloaded rules are not the tested file."
+if ! command -v firebase >/dev/null 2>&1; then npm install -g firebase-tools >>"$LOG" 2>&1; fi
+(
+  cd "$ROOT"
+  npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1
+  node functions-call/call-core.test.mjs >>"$LOG" 2>&1
+  firebase emulators:exec --only firestore --project demo-fidunio-call-rules "node firestore-call.rules.test.mjs" >>"$LOG" 2>&1
+) || stop "A test failed here (see ~/cal.log)."
+echo "PASS: server logic and rules tests." | tee -a "$LOG"
+
+say "6/11 Rollback script (written before any change)"
+cp "$BACKUP_DIR/firestore-before.rules" "$BACKUP_DIR/firestore.rules"
+printf '{\n  "firestore": {\n    "rules": "firestore.rules"\n  }\n}\n' > "$BACKUP_DIR/firebase.json"
+cat > "$BACKUP_DIR/rollback.sh" <<ROLLBACK
+#!/usr/bin/env bash
+# Undo cal.txt: calls switched off, calls server task removed, database rules from before put back.
+set -euo pipefail
+gcloud config set project "$PROJECT" >/dev/null 2>&1
+[[ "\$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')" == "$PROJECT_NUMBER_EXPECTED" ]] || { echo "STOP: wrong project"; exit 1; }
+T="\$(gcloud auth print-access-token)"
+curl -fsS -X PATCH -H "Authorization: Bearer \$T" -H "Content-Type: application/json" "$FS_API/system/features?updateMask.fieldPaths=calls" -d '{"fields":{"calls":{"booleanValue":false}}}' >/dev/null
+cd "$BACKUP_DIR"
+firebase functions:delete callCreatedV1 callUpdatedV1 callIceServersV1 --region us-central1 --project "$PROJECT" --force || true
+firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive
+echo "ROLLBACK COMPLETE: calls off, calls server task removed, old rules back."
+ROLLBACK
+chmod +x "$BACKUP_DIR/rollback.sh"
+echo "Rollback ready: ~/cal-backup/rollback.sh" | tee -a "$LOG"
+
+say "7/11 Store the Apple key and relay key as Firebase secrets"
+umask 077
+printf '%s' "$APNS_KEY_ID" > "$WORK/kid"; printf '%s' "$CF_KEY_ID" > "$WORK/cfid"; printf '%s' "$CF_KEY_TOKEN" > "$WORK/cftok"
+unset CF_KEY_TOKEN
+firebase functions:secrets:set FIDUNIO_APNS_KEY --data-file "$P8" --project "$PROJECT" --non-interactive >>"$LOG" 2>&1 || stop "Could not store the Apple key secret."
+firebase functions:secrets:set FIDUNIO_APNS_KEY_ID --data-file "$WORK/kid" --project "$PROJECT" --non-interactive >>"$LOG" 2>&1 || stop "Could not store the Apple key ID secret."
+firebase functions:secrets:set FIDUNIO_CF_TURN_KEY_ID --data-file "$WORK/cfid" --project "$PROJECT" --non-interactive >>"$LOG" 2>&1 || stop "Could not store the relay key ID secret."
+firebase functions:secrets:set FIDUNIO_CF_TURN_KEY_TOKEN --data-file "$WORK/cftok" --project "$PROJECT" --non-interactive >>"$LOG" 2>&1 || stop "Could not store the relay key secret."
+rm -f "$WORK/cftok"
+echo "PASS: 4 secrets stored." | tee -a "$LOG"
+
+say "8/11 Database look-up indexes for calls"
+mkidx(){ gcloud firestore indexes composite create --project "$PROJECT" --collection-group=calls "$@" >>"$LOG" 2>&1 || grep -q "already exists" "$LOG"; }
+mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=state,order=ascending || stop "Index 1 failed."
+mkidx --field-config field-path=memberUids,array-config=contains --field-config field-path=conversationId,order=ascending --field-config field-path=createdAt,order=descending || stop "Index 2 failed."
+for i in $(seq 1 60); do
+  N="$(gcloud firestore indexes composite list --project "$PROJECT" --format=json 2>/dev/null | jq '[.[]|select(.name|test("/collectionGroups/calls/"))|select(.state=="READY")]|length')"
+  [[ "$N" -ge 2 ]] && break; sleep 10
+done
+[[ "$N" -ge 2 ]] || stop "Indexes not ready after 10 minutes; run cal.txt again later."
+echo "PASS: indexes ready." | tee -a "$LOG"
+
+say "9/11 Deploy ONLY the calls server task (codebase call)"
+gcloud config set project "$PROJECT" >/dev/null 2>&1
+mkdir -p "$WORK/fn"
+cp -R "$ROOT/functions-call" "$WORK/fn/functions-call"
+printf '{\n  "functions": [\n    { "source": "functions-call", "codebase": "call", "ignore": ["node_modules", "*.test.mjs"] }\n  ]\n}\n' > "$WORK/fn/firebase.json"
+( cd "$WORK/fn/functions-call" && npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1 )
+( cd "$WORK/fn" && firebase deploy --only functions:call --project "$PROJECT" --non-interactive --force >>"$LOG" 2>&1 ) || stop "Server task deploy failed. Rollback: bash ~/cal-backup/rollback.sh"
+LIVE="$(gcloud functions list --project "$PROJECT" --format='value(name)' 2>/dev/null | grep -cE 'callCreatedV1|callUpdatedV1|callIceServersV1' || true)"
+[[ "$LIVE" -ge 3 ]] || stop "Calls server task not live ($LIVE of 3). Rollback: bash ~/cal-backup/rollback.sh"
+echo "PASS: calls server task live (3 parts)." | tee -a "$LOG"
+
+say "10/11 Deploy the database rules (calls added), check they are live"
+mkdir -p "$WORK/rules"
+cp "$ROOT/firestore.rules" "$WORK/rules/firestore.rules"
+printf '{\n  "firestore": {\n    "rules": "firestore.rules"\n  }\n}\n' > "$WORK/rules/firebase.json"
+( cd "$WORK/rules" && firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive >>"$LOG" 2>&1 ) || stop "Rules deploy failed. Rollback: bash ~/cal-backup/rollback.sh"
+sleep 3
+live_rules "$BACKUP_DIR/firestore-after.rules"
+cmp -s "$BACKUP_DIR/firestore-after.rules" "$ROOT/firestore.rules" || stop "Live rules differ from the tested rules. Rollback: bash ~/cal-backup/rollback.sh"
+echo "PASS: new rules live." | tee -a "$LOG"
+
+say "11/11 Switch calls on"
+calls_switch true || stop "Could not write the switch. Rollback: bash ~/cal-backup/rollback.sh"
+TOKEN="$(gcloud auth print-access-token)"
+SW="$(curl -fsS -H "Authorization: Bearer $TOKEN" "$FS_API/system/features")"
+[[ "$(jq -r '.fields.calls.booleanValue' <<<"$SW")" == "true" ]] || stop "Switch read back wrong."
+PRES="$(jq -r '.fields.presence.booleanValue // "not set"' <<<"$SW")"
+echo "PASS: calls on (Online mark: $PRES, unchanged)." | tee -a "$LOG"
+
+clear 2>/dev/null || true
+printf '\n############ SUMMARY ############\n'
+printf 'SUCCESS\n'
+printf 'Apple key:      OK\n'
+printf 'Relay key:      made and tested\n'
+printf 'Server task:    calls live\n'
+printf 'Database rules: calls added, live\n'
+printf 'Calls switch:   ON\n'
+printf 'Undo:  bash ~/cal-backup/rollback.sh\n'
+printf 'Log:   ~/cal.log\n'
+printf '#################################\n'
