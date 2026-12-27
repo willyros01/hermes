@@ -1,3 +1,13 @@
+## FIDUNIO 1.2.0 — voice calls, Step 1 (one-to-one) — 2026-12-27
+
+- Voice calls between two people, iPhone/iPad and Android apps (owner plan CALLS-PLAN.md, 26 Dec). Call button in a chat; calls ring with the app closed or the phone locked (iPhone/iPad: Apple's call screen; Android: FIDUNIO's own call screen).
+- End-to-end encrypted: each device has its own call key (Keychain / Android Keystore), vouched for each chat partner; the server and the relay never see call keys or sound.
+- Built-in calling engine (Google WebRTC) in the apps; free Cloudflare relay when a direct link is not possible.
+- Calls listed in the chat ("Missed call", "Call, 5 min"); plain words for "needs to update FIDUNIO", "needs to open FIDUNIO once", busy, declined.
+- Website: the call button says "Calls work in the FIDUNIO app."
+- Calls stay hidden until the owner runs the one-time setup script cal.txt (calls switch in system/features).
+- Simulator tested: iPhone 47/47 and iPad 9/9 on Xcode 27, Android 54/54.
+
 ## FIDUNIO 1.1.93 — who has seen a group message — 2026-12-26
 
 - In a group, press and hold your own message: the menu shows Seen by / Received, not seen yet / Not received yet, by name (owner 26 Dec).

@@ -1,3 +1,10 @@
+## 1.2.0 (owner 26–27 Dec) — voice calls Step 1
+
+- [x] One-to-one voice calls, ring when closed/locked, end-to-end encrypted (CALLS-PLAN.md).
+- [ ] Owner runs cal.txt (Apple key, Cloudflare relay key, calls server task, rules, calls switch).
+- [ ] Owner's real-device check: locked-phone ringing, sound, speaker/earpiece, Bluetooth.
+- [ ] Step 2: group calls up to 6.
+
 ## 1.1.93 (owner 26 Dec)
 
 - [x] Group chats: who has seen your message (press and hold it).
