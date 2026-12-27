@@ -920,12 +920,9 @@ if(label==='fix'){
     const bad=[];
     const saveWith=async want=>{
       await toSettings();
-      /* Like a person: if the first tap did not open the list, look at what was under the finger and tap again. */
-      for(let t=1;t<=2&&!(await present('.help-helper'));t++){
-        const p=await screenPoint('#helpChoose');await tapAt(p);
-        const opened=await until(()=>present('.help-helper'),'contacts list',8000).then(()=>true,()=>false);
-        if(!opened){const under=await js(`(()=>{const v=window.visualViewport||{offsetLeft:0,offsetTop:0};const e=document.elementFromPoint(${p?p.x:0}+v.offsetLeft,${p?p.y:0}+v.offsetTop);const b=document.querySelector("#helpChoose")?.getBoundingClientRect();return (e?(e.id||e.className||e.tagName):"nothing")+" | button top="+(b?Math.round(b.top):"none")+" scrollY="+Math.round(scrollY)})()`).catch(x=>x.message);log(`round tap ${t} did not open the list; under the finger: ${under}; HELP trace tail: ${await js('JSON.stringify((globalThis.FIDUNIO_HELP_TRACE||[]).slice(-6))').catch(()=>'')}`);}
-      }
+      /* 27 Dec: the 2-tap loop missed while Settings was still scrolling (iPhone, calls run). Same sturdy opener as
+       * HELP-SETTINGS: scroll the button into view, real tap, up to 3 tries. */
+      await openHelpContacts();
       await until(()=>present('.help-helper'),'contacts list',5000);
       const k=await js('[...document.querySelectorAll(".help-helpers label")].findIndex(l=>/Bob/.test(l.textContent))+1');
       await setBox(`.help-helpers label:nth-child(${k}) input`,want);
