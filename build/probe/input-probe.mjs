@@ -848,6 +848,9 @@ if(label==='fix'){
     const before=await js('document.querySelectorAll("#chatArea .attachment-media-open").length');
     await js(`(()=>{const b=atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const f=new File([u],"photo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);const box=document.querySelector("#messageBox");box.focus();box.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}));return true})()`);
     await until(async()=>(await js('document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)").length'))>before,'photo in the group',45000);
+    /* 27 Dec (iPhone): the photo was still uploading when it was pressed, and FIDUNIO rightly offers Reply only for a
+     * sent message ("This message has not completed sending"). Wait until the photo's own line says Sent (max 90 s). */
+    await until(async()=>/Sent/.test(await js('(()=>{const b=[...document.querySelectorAll("#chatArea .attachment-media-open:not(.reply-thumb)")].pop();const row=b&&(b.closest(".pending-message-action")||b.closest(".msg-row"));return row?row.innerText:""})()')),'photo sent',90000).catch(()=>{});
     await hideKeyboard().catch(()=>{});await sleep(1500);
     /* Press and hold the photo's message on its time/status line, not on the photo itself (a tap on the photo opens
      * it large). */
