@@ -43,6 +43,20 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     /// Events for the shared app (set by the plugin when the app's screens are running).
     var emit: ((String, [String: Any]) -> Void)?
     private var pendingEvents: [(String, [String: Any])] = []
+    /// Last steps of the call part (no message, key or address in it) — shown in getStatus to explain a failure.
+    private(set) var traceLines: [String] = []
+    func trace(_ s: String) {
+        let t = ISO8601DateFormatter().string(from: Date()).suffix(9)
+        traceLines.append("\(t) \(s)")
+        if traceLines.count > 40 { traceLines.removeFirst(traceLines.count - 40) }
+    }
+    /// When Apple's call system refuses an action (the simulator does), the call still works: audio is switched on directly.
+    private func manualAudio() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth])
+        try? session.setActive(true)
+        CallMedia.audioActivated(session)
+    }
 
     func start() {
         guard !started else { return }
@@ -142,7 +156,8 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         provider?.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
             completion()
             guard let self = self else { return }
-            if error != nil { return }   // e.g. Do Not Disturb refused it: nothing rings
+            if let error = error { self.trace("Apple call screen refused the incoming call: \(error)"); return }   // e.g. Do Not Disturb
+            self.trace("incoming call shown")
             if busy || !valid {
                 self.provider?.reportCall(with: uuid, endedAt: Date(), reason: .failed)
                 return
@@ -170,7 +185,9 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         checking = true
         Task { @MainActor in
             defer { self.checking = false }
-            guard let doc = try? await r.get("calls/\(c.callId)") else { return }
+            let doc: [String: Any]
+            do { guard let d = try await r.get("calls/\(c.callId)") else { self.trace("call not found"); return }; doc = d }
+            catch { self.trace("database check failed: \(error)"); return }
             guard self.call?.callId == c.callId else { return }
             let state = doc["state"] as? String ?? ""
             let parts = doc["parts"] as? [String: Any] ?? [:]
@@ -262,6 +279,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
                 r.updateWrite("calls/\(c.callId)", ["state": "active", "parts.\(me)": "joined"], serverTimeFields: ["answeredAt"])
             ])
         } catch {
+            trace("answer failed: \(error)")
             // Refused commit after someone else answered -> "Answered on another device"; anything else -> failed.
             if let latest = try? await r.get("calls/\(c.callId)"), (latest["state"] as? String) == "active" {
                 end(reason: .answeredElsewhere, why: "answered-elsewhere", update: false)
@@ -295,7 +313,8 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         let handle = CXHandle(type: .generic, value: String(peerName.prefix(80)))
         let action = CXStartCallAction(call: uuid, handle: handle)
         action.isVideo = false
-        try await controller.request(CXTransaction(action: action))
+        do { try await controller.request(CXTransaction(action: action)) }
+        catch { trace("Apple call system refused the outgoing call (\(error)); audio switched on directly"); manualAudio() }
         let u = CXCallUpdate()
         u.remoteHandle = handle
         u.localizedCallerName = String(peerName.prefix(80))
@@ -322,7 +341,7 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
         guard let c = call, c.callId == callId else { return }
         let action = CXEndCallAction(call: c.uuid)
         controller.request(CXTransaction(action: action)) { [weak self] error in
-            if error != nil { DispatchQueue.main.async { self?.finish(why: c.state == "ringing" && c.role == "caller" ? "cancelled" : "hangup", update: true) } }
+            if let error = error { DispatchQueue.main.async { self?.trace("Apple call system refused hang-up (\(error)); ended directly"); self?.provider?.reportCall(with: c.uuid, endedAt: Date(), reason: .remoteEnded); self?.finish(why: c.role == "callee" && !c.answered ? "declined" : (c.state == "ringing" && c.role == "caller" ? "cancelled" : "hangup"), update: true) } }
         }
     }
 
@@ -351,7 +370,9 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
 
     func setMuted(_ muted: Bool) {
         guard let c = call else { return }
-        controller.request(CXTransaction(action: CXSetMutedCallAction(call: c.uuid, muted: muted))) { _ in }
+        controller.request(CXTransaction(action: CXSetMutedCallAction(call: c.uuid, muted: muted))) { [weak self] error in
+            if error != nil { DispatchQueue.main.async { self?.media?.setMuted(muted); self?.send("muted", ["muted": muted]) } }
+        }
     }
 
     func setSpeaker(_ on: Bool) { media?.setSpeaker(on) }
@@ -359,11 +380,28 @@ public final class FidunioCallCenter: NSObject, PKPushRegistryDelegate, CXProvid
     /// Simulator checks only: Answer / Decline exactly as if tapped on Apple's call screen (same actions, same path).
     func testAnswer() {
         guard let c = call, c.role == "callee" else { return }
-        controller.request(CXTransaction(action: CXAnswerCallAction(call: c.uuid))) { _ in }
+        controller.request(CXTransaction(action: CXAnswerCallAction(call: c.uuid))) { [weak self] error in
+            guard let self = self, let error = error else { return }
+            DispatchQueue.main.async {
+                self.trace("Apple call system refused Answer (\(error)); answered directly")
+                guard var cc = self.call, cc.uuid == c.uuid, !cc.answered else { return }
+                cc.answered = true; cc.state = "connecting"; self.call = cc
+                self.manualAudio(); self.stateEvent()
+                Task { @MainActor in await self.answer(cc) }
+            }
+        }
     }
     func testDecline() {
         guard let c = call else { return }
-        controller.request(CXTransaction(action: CXEndCallAction(call: c.uuid))) { _ in }
+        controller.request(CXTransaction(action: CXEndCallAction(call: c.uuid))) { [weak self] error in
+            guard let self = self, let error = error else { return }
+            DispatchQueue.main.async {
+                self.trace("Apple call system refused Decline (\(error)); ended directly")
+                guard let cc = self.call, cc.uuid == c.uuid else { return }
+                self.provider?.reportCall(with: cc.uuid, endedAt: Date(), reason: .remoteEnded)
+                self.finish(why: cc.role == "callee" && !cc.answered ? "declined" : "hangup", update: true)
+            }
+        }
     }
 
     func counters() async -> [String: Int] { await media?.counters() ?? [:] }
