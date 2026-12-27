@@ -1,62 +1,62 @@
-2026-12-27 08:06:35.619 Df App[25767:27b91] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 21:57:59.192 Df App[29303:31db6] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
-2026-12-27 08:17:56.807 Df App[99960:3eb2c] (App.debug.dylib) <Warning> [AppCheckCore][I-GAC004001] App Check debug token: '2A04893F-48C7-4A30-9B68-C56851A04256'.
-2026-12-27 08:17:58.030 E  App[99960:3eb2c] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
-2026-12-27 08:18:04.110 E  App[99960:3f0e1] [com.google.firebase:[FirebaseCore]] 12.19.3 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
-2026-12-27 08:18:04.110 Df App[99960:3f0e1] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM001000] FIRMessaging Remote Notifications proxy enabled, will swizzle remote notification receiver handlers. If you'd prefer to manually integrate Firebase Messaging, add "FirebaseAppDelegateProxyEnabled" to your Info.plist, and set it to NO. Follow the instructions at:
+2026-12-27 22:05:23.271 E  App[7024:4366c] [com.google.firebase:[FirebaseCore]] 12.19.3 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-27 22:05:23.305 Df App[7024:4345d] (App.debug.dylib) <Warning> [AppCheckCore][I-GAC004001] App Check debug token: 'E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A'.
+2026-12-27 22:05:23.321 Df App[7024:4366c] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM001000] FIRMessaging Remote Notifications proxy enabled, will swizzle remote notification receiver handlers. If you'd prefer to manually integrate Firebase Messaging, add "FirebaseAppDelegateProxyEnabled" to your Info.plist, and set it to NO. Follow the instructions at:
 https://firebase.google.com/docs/cloud-messaging/ios/client#method_swizzling_in_firebase_messaging
-2026-12-27 08:18:04.110 Df App[99960:3f0e1] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA005001] To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 22:05:23.322 Df App[7024:4366c] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA005001] To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
-2026-12-27 08:18:04.111 E  App[99960:3f0e1] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM012002] Error in application:didFailToRegisterForRemoteNotificationsWithError: no valid “aps-environment” entitlement string found for application
-2026-12-27 08:18:04.111 Df App[99960:3f0e1] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 22:05:23.783 E  App[7024:4345d] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-27 22:05:24.902 E  App[7024:43666] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM012002] Error in application:didFailToRegisterForRemoteNotificationsWithError: no valid “aps-environment” entitlement string found for application
+2026-12-27 22:05:25.079 Df App[7024:43722] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
-2026-12-27 08:18:36.778 Df App[99960:3ff15] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 22:06:01.376 Df App[7024:43996] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
-2026-12-27 08:18:56.057 Df App[99960:3ff16] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM002022] APNS device token not set before retrieving FCM Token for Sender ID '123456789012'.Be sure to re-retrieve the FCM token once the APNS device token is set.
-2026-12-27 08:18:56.057 Df App[99960:3ff16] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM002022] Declining request for FCM Token since no APNS Token specified
-2026-12-27 08:20:20.369 Df App[99960:413c2] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 22:06:12.498 Df App[7024:435f0] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM002022] APNS device token not set before retrieving FCM Token for Sender ID '123456789012'.Be sure to re-retrieve the FCM token once the APNS device token is set.
+2026-12-27 22:06:12.502 Df App[7024:435f0] [com.google.firebase:[FirebaseMessaging]] 12.19.3 - [FirebaseMessaging][I-FCM002022] Declining request for FCM Token since no APNS Token specified
+2026-12-27 22:07:16.557 Df App[7024:44c55] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
-2026-12-27 08:22:31.511 Df App[99960:46447] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
-Firebase App Check debug token: 2A04893F-48C7-4A30-9B68-C56851A04256
+2026-12-27 22:09:18.359 Df App[7024:4a3d1] [com.google.firebase:[FirebaseAppCheck]] 12.19.3 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+Firebase App Check debug token: E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A
 You can do so in the Firebase Console: 
 https://console.firebase.google.com/project/demo-fidunio-simulator-tests/appcheck/apps?selectedAppId=1:123456789012:ios:0123456789abcdef 
 Or using the Firebase CLI: 
-firebase appcheck:debugtokens:create 2A04893F-48C7-4A30-9B68-C56851A04256 --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
+firebase appcheck:debugtokens:create E24EE8BA-1B6D-4989-B3F8-D8CBD627DC0A --project demo-fidunio-simulator-tests --app 1:123456789012:ios:0123456789abcdef
 Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
 Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
 Firebase CLI install instructions: https://firebase.google.com/docs/cli
