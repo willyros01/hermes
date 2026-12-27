@@ -44,7 +44,7 @@ export function createCallUi({onEnded=()=>{},onState=()=>{}}={}){
   }
 
   function button(id,label,bg){
-    return `<button type="button" data-call="${id}" style="flex:1;min-height:72px;margin:0 8px;border:0;border-radius:24px;background:${bg};color:#fff;font-size:22px;font-weight:600">${esc(label)}</button>`;
+    return `<button type="button" id="fidunioCall${id[0].toUpperCase()+id.slice(1)}" data-call="${id}" style="flex:1;min-height:72px;margin:0 8px;border:0;border-radius:24px;background:${bg};color:#fff;font-size:22px;font-weight:600">${esc(label)}</button>`;
   }
 
   function draw(){
