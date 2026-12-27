@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# crt.txt — FIDUNIO calls: the server ends a call nobody answered (27 Dec 2026).
+# Fault: on iPhone/iPad the CALLER kept showing "Calling..." when nobody answered.
+# Fix (server only, no app build): 47 seconds after a call rings, the calls server part ends it
+# if it is still ringing. The caller then shows "No answer" and the chat shows "Missed call".
+# It uses Google Cloud Tasks (a one-shot timer per call; free up to 1 million a month).
+# Steps: project check, download + test the tested code, rollback, switch on Cloud Tasks,
+# permissions, deploy the calls server part, check permissions, LIVE TEST of the timer.
+# Changes nothing else. Output is kept in ~/crt.log
+set -uo pipefail
+PROJECT="fidunio-fef13"; NUMBER="130339622893"; REGION="us-central1"
+SA="fidunio-notification@fidunio-fef13.iam.gserviceaccount.com"
+REPO="willyros01/hermes"
+NEW_SHA="edc4912a0ccebcb86552865195a48b3fcedb1df5"
+OLD_SHA="373990500639e785de5be07818fc936d052b8cfe"
+LOG="$HOME/crt.log"; : > "$LOG"; DETAIL="$HOME/crt.detail.log"; : > "$DETAIL"
+WORK="$HOME/crt-work"; rm -rf "$WORK"; mkdir -p "$WORK"
+exec > >(tee -a "$LOG") 2>&1
+say(){ echo; echo "==== $* ===="; }
+stop(){ echo "STOP: $*"; echo; echo "############ SUMMARY ############"; echo "FAILED: $*"; echo "Calls still work as before (without the timer) unless this says otherwise."; echo "Undo: bash ~/crt-rollback.sh   Log: ~/crt.log"; echo "#################################"; exit 1; }
+# run a long command, printing a line every 20 seconds so the screen never looks frozen
+long(){ local what="$1"; shift; ( "$@" ) >>"$DETAIL" 2>&1 & local p=$! s=0
+  while kill -0 $p 2>/dev/null; do sleep 5; s=$((s+5)); (( s % 20 == 0 )) && echo "  ... $what, still working ($s seconds)"; done; wait $p; }
+
+say "1/8 Project check"
+gcloud config set project "$PROJECT" >/dev/null 2>&1
+[[ "$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')" == "$NUMBER" ]] || stop "wrong project"
+echo "PASS: project $PROJECT"
+
+say "2/8 Download the tested calls code and run its tests (about 2 minutes)"
+echo "  downloading ..."
+curl --retry 3 -fsSL "https://github.com/$REPO/archive/$NEW_SHA.tar.gz" -o "$WORK/new.tgz" || stop "download failed"
+curl --retry 3 -fsSL "https://github.com/$REPO/archive/$OLD_SHA.tar.gz" -o "$WORK/old.tgz" || stop "download of the current version (for the undo) failed"
+tar -xzf "$WORK/new.tgz" -C "$WORK"; tar -xzf "$WORK/old.tgz" -C "$WORK"
+NEW="$WORK/hermes-$NEW_SHA/functions-call"; OLD="$WORK/hermes-$OLD_SHA/functions-call"
+[[ -f "$NEW/index.mjs" && -f "$OLD/index.mjs" ]] || stop "code did not unpack"
+grep -q callRingTimeoutV1 "$NEW/index.mjs" || stop "the downloaded code has no ring timer"
+echo "  installing test tools ..."
+long "installing" bash -c "cd '$NEW' && npm ci --ignore-scripts --no-audit --no-fund" || stop "install failed (see ~/crt.detail.log)"
+echo "  testing the calls server logic and the ring timer ..."
+( cd "$NEW" && node call-core.test.mjs && node call-meter.test.mjs ) >>"$DETAIL" 2>&1 || stop "a test failed (see ~/crt.detail.log)"
+echo "PASS: server tests (rings, missed, ring timer, 900 GB stop)."
+
+say "3/8 Rollback (written before any change)"
+cat > "$HOME/crt-rollback.sh" <<RB
+#!/usr/bin/env bash
+# Undo crt.txt: put back the calls server part as it was before (no ring timer).
+set -uo pipefail
+gcloud config set project $PROJECT
+mkdir -p "$WORK/undo"; cp -R "$OLD" "$WORK/undo/functions-call"
+printf '{"functions":[{"source":"functions-call","codebase":"call","ignore":["node_modules","*.test.mjs"]}]}' > "$WORK/undo/firebase.json"
+cd "$WORK/undo/functions-call" && npm ci --ignore-scripts --no-audit --no-fund && cd .. && firebase deploy --only functions:call --project $PROJECT --non-interactive --force
+RB
+echo "Rollback ready: ~/crt-rollback.sh"
+
+say "4/8 Switch on Google Cloud Tasks (the timer service)"
+long "switching on" gcloud services enable cloudtasks.googleapis.com --project "$PROJECT" || stop "could not switch on Cloud Tasks"
+echo "PASS: Cloud Tasks on."
+
+say "5/8 Let the calls server part set its timer"
+gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/cloudtasks.enqueuer --condition=None >>"$DETAIL" 2>&1 || stop "could not give the timer permission"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:$SA" --role=roles/iam.serviceAccountUser >>"$DETAIL" 2>&1 || stop "could not give the timer its sign-in"
+echo "PASS: timer permissions given."
+
+say "6/8 Deploy the calls server part with the ring timer (about 3 to 5 minutes)"
+mkdir -p "$WORK/fn"; cp -R "$NEW" "$WORK/fn/functions-call"
+printf '{"functions":[{"source":"functions-call","codebase":"call","ignore":["node_modules","*.test.mjs"]}]}' > "$WORK/fn/firebase.json"
+command -v firebase >/dev/null 2>&1 || long "installing Firebase tools" npm install -g firebase-tools
+long "deploying" bash -c "cd '$WORK/fn' && firebase deploy --only functions:call --project $PROJECT --non-interactive --force" || stop "deploy failed (see ~/crt.detail.log). Undo: bash ~/crt-rollback.sh"
+gcloud functions describe callRingTimeoutV1 --region="$REGION" --format='value(state)' 2>>"$DETAIL" | grep -q ACTIVE || stop "the ring timer is not live"
+echo "PASS: calls server part live, with the ring timer."
+
+say "7/8 Check permissions (ring, stop ringing, ring timer)"
+for svc in callcreatedv1 callupdatedv1 callringtimeoutv1; do
+  if ! gcloud run services get-iam-policy "$svc" --region="$REGION" --format=json 2>>"$DETAIL" | jq -e --arg m "serviceAccount:$SA" '.bindings[]?|select(.role=="roles/run.invoker")|.members|index($m)' >/dev/null; then
+    echo "  giving $svc its start permission ..."
+    gcloud run services add-iam-policy-binding "$svc" --region="$REGION" --member="serviceAccount:$SA" --role=roles/run.invoker >>"$DETAIL" 2>&1 || stop "could not give $svc its permission"
+  fi
+  echo "PASS: $svc can be started."
+done
+QUEUE="$(gcloud tasks queues list --location="$REGION" --format='value(name)' 2>>"$DETAIL" | awk -F/ '{print $NF}' | grep -i '^callringtimeoutv1$' | head -1)"
+[[ -n "$QUEUE" ]] || stop "the timer queue was not made"
+echo "PASS: timer queue $QUEUE ready."
+
+say "8/8 LIVE TEST: set one timer for a made-up call and see it run (about 30 seconds)"
+TEST="crttest$(date +%s)"
+URL="https://$REGION-$PROJECT.cloudfunctions.net/callRingTimeoutV1"
+gcloud tasks create-http-task --queue="$QUEUE" --location="$REGION" --url="$URL" --method=POST \
+  --header="Content-Type: application/json" --body-content="{\"data\":{\"callId\":\"$TEST\"}}" \
+  --oidc-service-account-email="$SA" --oidc-token-audience="$URL" >>"$DETAIL" 2>&1 || stop "could not set the test timer"
+seen=""
+for s in 10 20 30 40 50 60 70 80 90 100 110 120; do
+  sleep 10; echo "  ... waiting for the timer to run ($s seconds)"
+  seen="$(gcloud logging read "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"callringtimeoutv1\" AND textPayload:\"$TEST\"" --freshness=10m --limit=1 --format='value(textPayload)' 2>>"$DETAIL")"
+  [[ -n "$seen" ]] && break
+  bad="$(gcloud logging read "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"callringtimeoutv1\" AND severity>=WARNING" --freshness=5m --limit=1 --format='value(textPayload)' 2>>"$DETAIL")"
+  [[ -n "$bad" ]] && stop "the timer was refused: $(cut -c1-150 <<<"$bad")"
+done
+[[ -n "$seen" ]] || stop "the test timer did not run within 2 minutes"
+echo "PASS: the timer ran: $(cut -c1-90 <<<"$seen")"
+
+echo; echo "############ SUMMARY ############"
+echo "SUCCESS"
+echo "A call nobody answers now ends after 47 seconds:"
+echo "the caller sees No answer, the chat shows Missed call."
+echo "Live test of the timer: passed."
+echo "Undo: bash ~/crt-rollback.sh"
+echo "Log:  ~/crt.log"
+echo "#################################"
