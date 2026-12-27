@@ -71,31 +71,18 @@ echo "Apple answered: $APPLE" >> "$LOG"
 echo "PASS: Apple key OK." | tee -a "$LOG"
 
 say "3/11 Cloudflare free relay key"
-echo "Paste the Cloudflare access pass (API token), then press Enter (it will not show):"
-read -rs CF_TOKEN; echo
-# Keep only the characters a Cloudflare token can have (a stray "›" or space from pasting is dropped).
-CF_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -cd 'A-Za-z0-9_-')"
-[[ ${#CF_TOKEN} -ge 30 ]] || stop "That access pass looks too short."
-# The script finds your Cloudflare Account ID itself; it asks only if Cloudflare does not tell it.
-ACCTS="$(curl -sS "https://api.cloudflare.com/client/v4/accounts" -H "Authorization: Bearer $CF_TOKEN")"
-CF_COUNT="$(jq -r '.result|length' <<<"$ACCTS" 2>/dev/null || echo 0)"
-if [[ "$CF_COUNT" == "1" ]]; then
-  CF_ACCOUNT="$(jq -r '.result[0].id' <<<"$ACCTS")"
-  echo "Cloudflare account found: $(jq -r '.result[0].name' <<<"$ACCTS")" | tee -a "$LOG"
-else
-  echo "Cloudflare did not say which account. Paste your Cloudflare Account ID, then press Enter:"
-  read -r CF_ACCOUNT
-  CF_ACCOUNT="$(printf '%s' "$CF_ACCOUNT" | tr -cd '0-9a-f')"
-fi
-[[ "$CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || stop "That is not a Cloudflare Account ID (32 letters/numbers)."
-MADE="$(curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/calls/turn_keys" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d '{"name":"fidunio-calls"}')"
-CF_KEY_ID="$(jq -r '.result.uid // empty' <<<"$MADE")"
-CF_KEY_TOKEN="$(jq -r '.result.key // empty' <<<"$MADE")"
-unset CF_TOKEN
-[[ -n "$CF_KEY_ID" && -n "$CF_KEY_TOKEN" ]] || stop "Cloudflare refused: $(jq -c '.errors' <<<"$MADE" 2>/dev/null | cut -c1-160)"
+# The relay key is made by hand on the Cloudflare page (Realtime > TURN Server). Only its two values are pasted here.
+echo "Paste the TURN Token ID, then press Enter:"
+read -r CF_KEY_ID
+CF_KEY_ID="$(printf '%s' "$CF_KEY_ID" | tr -cd '0-9a-zA-Z')"
+[[ ${#CF_KEY_ID} -ge 20 ]] || stop "That TURN Token ID looks too short."
+echo "Paste the API Token shown under it, then press Enter (it will not show):"
+read -rs CF_KEY_TOKEN; echo
+CF_KEY_TOKEN="$(printf '%s' "$CF_KEY_TOKEN" | tr -cd '0-9a-zA-Z_-')"
+[[ ${#CF_KEY_TOKEN} -ge 20 ]] || stop "That API Token looks too short."
 TURN="$(curl -sS -X POST "https://rtc.live.cloudflare.com/v1/turn/keys/$CF_KEY_ID/credentials/generate-ice-servers" -H "Authorization: Bearer $CF_KEY_TOKEN" -H "Content-Type: application/json" -d '{"ttl":600}')"
 jq -e '.iceServers|tostring|test("turn:")' <<<"$TURN" >/dev/null || stop "The new relay key did not work: $(cut -c1-160 <<<"$TURN")"
-echo "PASS: relay key made and tested ($CF_KEY_ID)." | tee -a "$LOG"
+echo "PASS: relay key tested ($CF_KEY_ID)." | tee -a "$LOG"
 
 live_rules(){ # $1 = output file
   local token rs
