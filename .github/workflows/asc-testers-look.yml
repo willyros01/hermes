@@ -1,4 +1,4 @@
-name: FIDUNIO TestFlight testers (read only)
+name: FIDUNIO send 1.2.1 to the public TestFlight group
 on:
   push:
     branches: [asc-testers-look]
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: node look.mjs
+      - run: node send.mjs
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

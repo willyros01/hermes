@@ -1,0 +1,24 @@
+// Owner "go", 27 Dec 2026: send FIDUNIO 1.2.1 (110) to the public TestFlight group and to Beta App Review.
+import crypto from "node:crypto";
+const e = process.env, b = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+const jwt = () => { const n = Math.floor(Date.now()/1000); const u = b({alg:"ES256",kid:e.ASC_KEY_ID.trim(),typ:"JWT"})+"."+b({iss:e.ASC_ISSUER_ID.trim(),iat:n,exp:n+900,aud:"appstoreconnect-v1"});
+  return u+"."+crypto.sign("sha256",Buffer.from(u),{key:e.ASC_KEY_P8,dsaEncoding:"ieee-p1363"}).toString("base64url"); };
+const get = async (p) => { const r = await fetch("https://api.appstoreconnect.apple.com"+p,{headers:{Authorization:"Bearer "+jwt()}}); const j = await r.json(); if(!r.ok) return {error:(j.errors||[]).map(x=>x.detail).join("; "),data:[]}; return j; };
+const mask = (m) => m ? m.slice(0,3)+"***@"+m.split("@")[1] : "(no email)";
+const call = async (method, p, data) => { const r = await fetch("https://api.appstoreconnect.apple.com"+p,{method,headers:{Authorization:"Bearer "+jwt(),"Content-Type":"application/json"},body:data?JSON.stringify({data}):undefined});
+  const t = await r.text(), j = t ? JSON.parse(t) : {}; if(!r.ok) throw new Error(method+" "+p.split("?")[0]+" "+r.status+": "+(j.errors||[]).map(x=>x.detail).join("; ")); return j; };
+const app = (await get("/v1/apps?filter[bundleId]=io.github.willyros01.fidunio")).data[0];
+const build = (await get(`/v1/builds?filter[app]=${app.id}&filter[version]=110`)).data[0];
+const ver = (await get(`/v1/builds/${build.id}/preReleaseVersion`)).data.attributes.version;
+if (ver !== "1.2.1" || build.attributes.processingState !== "VALID") throw new Error("Build 110 is not a processed 1.2.1: "+ver);
+const group = (await get(`/v1/apps/${app.id}/betaGroups?limit=20`)).data.find(g=>g.attributes.name==="FIDUNIO External Testing");
+const note = "Voice calls (one to one). Fixes the iPad error when receiving messages. Keep your existing app: just tap Update.";
+const locs = (await get(`/v1/builds/${build.id}/betaBuildLocalizations`)).data;
+if (!locs.length) await call("POST","/v1/betaBuildLocalizations",{type:"betaBuildLocalizations",attributes:{locale:"en-US",whatsNew:note},relationships:{build:{data:{type:"builds",id:build.id}}}});
+else for (const l of locs) if (!l.attributes.whatsNew) await call("PATCH","/v1/betaBuildLocalizations/"+l.id,{type:"betaBuildLocalizations",id:l.id,attributes:{whatsNew:note}});
+console.log("RESULT: test note set");
+await call("POST",`/v1/betaGroups/${group.id}/relationships/builds`,[{type:"builds",id:build.id}]);
+console.log("RESULT: 1.2.1 added to the public group");
+const state = async () => (await get(`/v1/builds/${build.id}/buildBetaDetail`)).data.attributes.externalBuildState;
+if ((await state()) === "READY_FOR_BETA_SUBMISSION") await call("POST","/v1/betaAppReviewSubmissions",{type:"betaAppReviewSubmissions",relationships:{build:{data:{type:"builds",id:build.id}}}});
+console.log("RESULT: state now " + (await state()));

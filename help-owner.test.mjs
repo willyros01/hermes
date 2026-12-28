@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+/* KISS HELP (2026-11-25): card format, names, no Wi-Fi, no pictures, no account protection. */
+const src=fs.readFileSync("help-owner.js","utf8").replace(/^import .*$/gm,"");
+const mod=await import("data:text/javascript;base64,"+Buffer.from(src+"\nconst getFirebaseServices=0,listCloudUsers=0,prepareUrgentAlerts=0,currentLocation=0;").toString("base64"));
+const {encodeHelpCard,parseHelpCard,renderHelpCardBubble,helpCardLines,mapLink,joinNames,HELP_GROUP_PREFIX}=mod;
+const t=encodeHelpCard({alertId:"a1",kind:"alert",location:{lat:43.65,lng:-79.38,acc:12.7},wifi:"HomeNet"});
+const c=parseHelpCard(t);
+assert.equal(c.alertId,"a1");assert.equal(c.location.acc,13);assert.equal(c.wifi,undefined,"no Wi-Fi name is sent");
+assert.equal(parseHelpCard('{"fidunioAttachment":1}'),null);
+assert.equal(parseHelpCard("hello"),null);
+assert.equal(parseHelpCard('{"fidunioHelp":1,"alertId":"a","kind":"evil"}'),null);
+assert.ok(parseHelpCard(encodeHelpCard({alertId:"a",kind:"coming"})),"'I'm coming' card");
+assert.match(renderHelpCardBubble({kind:"note",alertId:"a",note:'<img src=x onerror=1>'}),/&lt;img/);
+assert.match(mapLink(c.location),/^https:\/\/maps\.google\.com\/\?q=43\.650000,-79\.380000$/);
+assert.deepEqual(helpCardLines({kind:"alert"}),["HELP"]);
+assert.deepEqual(helpCardLines({kind:"safe"}),["I'm OK now"]);
+assert.match(renderHelpCardBubble(c),/Open in Maps/);
+assert.equal(joinNames(["Willy Rosales","Joseph Rosales"]),"Willy Rosales and Joseph Rosales");
+assert.equal(joinNames(["A","B","C"]),"A, B and C");
+assert.equal(HELP_GROUP_PREFIX,"HELP — ");
+const owner=fs.readFileSync("help-owner.js","utf8");
+assert.ok(!/Protect this account|Test my HELP|I'm lost|FidunioWifi|Capacitor/.test(owner),"KISS: no protection, test button, pictures, Wi-Fi or device calls in the shared HELP module");
+assert.match(owner,/id="helpChoose">Choose HELP contacts</,"contacts list stays collapsed until 'Choose HELP contacts'");
+const app=fs.readFileSync("app.js","utf8");
+assert.match(app,/help:\(\)=>helpOwner\.renderHelp\(\)/);
+assert.match(app,/helpOwner\.afterUnlock\(\);/,"an unanswered HELP opens after unlock");
+assert.match(owner,/String\(uid\)===st\.uid&&\(st\.unsub\.length\|\|st\.starting\)\)\{trace\("start skipped/,"a repeated sign-in event for the same person keeps the HELP contacts");
+assert.ok(!/initFirebase/.test(owner),"HELP never adds its own sign-in listener");
+assert.match(app,/await startupStep\("HELP",\(\)=>helpOwner\.start\(user\.uid\)\)/,"HELP is started once and waited for");
+assert.equal((app.match(/helpOwner\.start\(/g)||[]).length,1,"HELP is started from one place only");
+assert.match(owner,/getDocFromServer/,"a listener answer that disagrees is checked with a server read");
+assert.match(app,/if\(background&&patchActiveChatProjection\(generation\)\)\{helpOwner\.refreshBar\(\);return;\}/,"a background patch (iPad two-panel) also redraws the HELP bar");
+assert.equal((app.match(/id="helpBarSlot">\$\{helpOwner\.fabMarkup\(\)\}<\/div>/g)||[]).length,2,"phone and iPad both draw the HELP bar in its slot");
+assert.match(owner,/id="helpChatLog"/,"Option A: the conversation is on the big HELP screen");
+assert.ok(!/id="helpWrite"/.test(owner),"Option A: no separate Write a message button");
+assert.match(app,/messages:id=>projectEditedMessages\(state\.messages\[String\(id\)\]\|\|\[\]\)/,"the big screen shows the regular chat's own messages (with edits shown in place, 1.1.90)");
+assert.match(app,/if\(conversationOnScreen\(conversationId\)\)render\(\{background:true\}\)/,"new messages redraw the big HELP screen too");
+assert.match(app,/state\.route==="settings"&&document\.querySelector\("#fidunioSettingsShell"\)\)\{helpOwner\.refreshSettingsCard/,"a background job never rebuilds Settings");
+assert.match(owner,/Not sent — tap to send again/,"a failed HELP message shows on the big screen with a way to send it again");
+assert.match(owner,/function queueSend\(work\)/,"HELP messages are sent one at a time, after the conversation is open");
+assert.match(app,/retry:\(\)=>flushQueuedAfterAuthoritativeReconcile/);
+console.log("HELP app gate passed");
+/* 24 Dec (Jax, 21 Dec): a new contact's chat is retried and never silently dropped; no database wording on screen. */
+assert.match(owner,/async function contactCard\(uid,tries\)/,"new contact chats are retried");
+assert.match(owner,/for\(const uid of added\)\{if\(gen!==generation\)return\[\];if\(!\(await contactCard\(uid,3\)\)\)unreached\.push\(uid\);\}/,"3 tries per new contact after Save");
+assert.match(owner,/keepTryingContacts\(unreached,gen\)/,"unreached contacts keep being tried in the background");
+/* 1.1.92: Save says Saved. as soon as the contacts are written; HELP waits for the group step (never two groups). */
+assert.match(owner,/st\.settingsMsg="Saved\.";/);
+assert.match(owner,/if\(st\.groupReady\)await st\.groupReady;\n\s*const gid=await chat\.ensureGroup/);
+assert.match(owner,/not reached yet\. FIDUNIO keeps trying\./,"Settings says plainly who was not reached");
+assert.ok(!/"Not saved: "\+\(err/.test(owner),"Settings never shows the database's own error text");
+assert.ok(!/st\.lastError=e\?\.message/.test(owner),"the HELP screen never shows the database's own error text");
+/* 24 Dec: HELP never waits more than 3 s for the location; the location follows in a note card. */
+assert.match(owner,/Promise\.race\(\[locating,new Promise\(r=>setTimeout\(\(\)=>r\(undefined\),3000\)\)\]\)/,"HELP waits at most 3 s for the location");
+assert.match(owner,/kind:"note",note:"My location",location:loc/,"the location follows as soon as the phone has it");
+const n=parseHelpCard(encodeHelpCard({alertId:"a",kind:"note",note:"My location",location:{lat:1,lng:2,acc:3}}));
+assert.equal(n.note,"My location");assert.deepEqual(helpCardLines(n),["My location"]);assert.match(renderHelpCardBubble(n),/Open in Maps/);
