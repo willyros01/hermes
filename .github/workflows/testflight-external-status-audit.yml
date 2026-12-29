@@ -1,0 +1,76 @@
+name: FIDUNIO external TestFlight status (read only)
+on:
+  push:
+    branches: [audit/testflight-external-status-20261229]
+    paths: ['.github/workflows/testflight-external-status-audit.yml']
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read Apple beta group and build state (GET only)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          node --input-type=module <<'JS'
+          import crypto from 'node:crypto';
+          const publicKey="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuc3HIHwSOwTyw2+4s2Jf\n0fiiWARlz/l20f8oPRAWmEdeVlDZaCEHSnt9sXbEYvtzEovq1ZSmbzUiDtc5xHAJ\nE0y21nEx6wh68bVNLuJ2q9q6Ats/NFug+RMX4C67skzRoTLL+FvqMzImrk8Y6PPz\nKE7AVdIdGaXnyNv0/FxrElse+dYYR7GQeGrugWuK0V+RXargM8+OOx9KhJ/+NBA9\ngSDB7GUk2zinTMPFNpSkzQ9lqlKrrPSKbuuole9+SE2zPVHRphRAy+BMh9EFV+EW\nnqSq35n7soyKxaKDhEzf1X9KAKUR8tYjQHTxKigs7DjH7Eu+ijV0hMa+2tRo2qgO\nWwIDAQAB\n-----END PUBLIC KEY-----";
+          const origin='https://api.appstoreconnect.apple.com';
+          const app='6818880685';
+          const required=n=>{const v=process.env[n];if(!v)throw new Error('Missing configured credential');return v};
+          const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          const now=Math.floor(Date.now()/1000);
+          const message=enc({alg:'ES256',kid:required('ASC_KEY_ID'),typ:'JWT'})+'.'+enc({iss:required('ASC_ISSUER_ID'),iat:now,exp:now+600,aud:'appstoreconnect-v1'});
+          const token=message+'.'+crypto.sign('sha256',Buffer.from(message),{key:required('ASC_KEY_P8'),dsaEncoding:'ieee-p1363'}).toString('base64url');
+          async function get(path){
+           const url=new URL(path,origin);
+           if(url.origin!==origin)throw new Error('Unexpected API origin');
+           const r=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
+           if(!r.ok)throw new Error('Apple API HTTP '+r.status+' '+url.pathname);
+           return r.json();
+          }
+          async function list(path){
+           let data=[],included=[],next=path;
+           for(let i=0;next&&i<20;i++){
+            const p=await get(next);data.push(...p.data);included.push(...(p.included||[]));next=p.links?.next;
+           }
+           if(next)throw new Error('Incomplete pagination');
+           return {data,included};
+          }
+          const report={checkedAt:new Date().toISOString(),groups:[],latestBuild:null};
+          try{
+           const identity=await get('/v1/apps/'+app);
+           if(identity.data.attributes.bundleId!=='io.github.willyros01.fidunio')throw new Error('App identity mismatch');
+           const groups=await list('/v1/apps/'+app+'/betaGroups?limit=200');
+           const builds=await list('/v1/builds?filter[app]='+app+'&filter[expired]=false&include=preReleaseVersion,buildBetaDetail&limit=200');
+           const versions=new Map(builds.included.filter(x=>x.type==='preReleaseVersions').map(x=>[x.id,x.attributes]));
+           const details=new Map(builds.included.filter(x=>x.type==='buildBetaDetails').map(x=>[x.id,x.attributes]));
+           const all=new Map(builds.data.map(x=>[x.id,x]));
+           async function summarize(b){
+            const vId=b.relationships?.preReleaseVersion?.data?.id;
+            const dId=b.relationships?.buildBetaDetail?.data?.id;
+            const version=versions.get(vId)??(await get('/v1/builds/'+b.id+'/preReleaseVersion')).data?.attributes;
+            const detail=details.get(dId)??(await get('/v1/builds/'+b.id+'/buildBetaDetail')).data?.attributes;
+            return {version:version?.version,platform:version?.platform,build:b.attributes.version,processing:b.attributes.processingState,expired:b.attributes.expired,expirationDate:b.attributes.expirationDate,uploadedDate:b.attributes.uploadedDate,externalState:detail?.externalBuildState,internalState:detail?.internalBuildState};
+           }
+           const newest=builds.data.sort((a,b)=>String(b.attributes.uploadedDate).localeCompare(String(a.attributes.uploadedDate)))[0];
+           if(newest)report.latestBuild=await summarize(newest);
+           for(const g of groups.data.filter(g=>g.attributes.isInternalGroup===false)){
+            const assigned=await list('/v1/betaGroups/'+g.id+'/builds?limit=200');
+            const active=assigned.data.filter(b=>!b.attributes.expired);
+            const group={name:g.attributes.name,publicLinkEnabled:g.attributes.publicLinkEnabled,assignedTotal:assigned.data.length,activeBuilds:[]};
+            for(const b of active)group.activeBuilds.push(await summarize(all.get(b.id)??b));
+            report.groups.push(group);
+           }
+          }catch(e){report.error=String(e.message).slice(0,300)}
+          const key=crypto.randomBytes(32),iv=crypto.randomBytes(12);
+          const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+          const ct=Buffer.concat([cipher.update(JSON.stringify(report),'utf8'),cipher.final()]);
+          const envelope={key:crypto.publicEncrypt({key:publicKey,oaepHash:'sha256'},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:ct.toString('base64')};
+          console.log('FIDUNIO_AUDIT_ENCRYPTED '+Buffer.from(JSON.stringify(envelope)).toString('base64'));
+          if(report.error)process.exitCode=1;
+          JS
